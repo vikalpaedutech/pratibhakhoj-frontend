@@ -50,6 +50,7 @@ export default function AdminShell({ children }) {
         ["Examination Centers", "/admin/examination-centers"],
         ["Download Students Data", "/admin/download-students-data"],
         ["School Center Preference", "/school-center-preference"],
+        ["School Preference Dash", "/school-preference-dashboard"],
         ["Exam Controller", "/admin/exam-controller"],
       ],
     },
