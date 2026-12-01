@@ -49,7 +49,10 @@ export default function OfficialShell({ children }) {
       ? [["Verification", "/official/verification"]]
       : []),
     ...(role?.code === "ADMIN" || permissions.includes("SCHOOL_CENTER_PREFERENCE")
-      ? [["School Center Preference", "/school-center-preference"], ["School Preference Dash", "/school-preference-dashboard"]]
+      ? [["School Center Preference", "/school-center-preference"]]
+      : []),
+    ...(role?.code === "ADMIN" || permissions.includes("SCHOOL_PREFERENCE_DASHBOARD")
+      ? [["School Preference Dash", "/school-preference-dashboard"]]
       : []),
   ];
 

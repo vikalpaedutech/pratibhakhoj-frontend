@@ -34,7 +34,10 @@ export default function SchoolPreferenceDashboard() {
   const download = () => {
     const summaryRows = visibleSummary.map((r, i) => ({
       "S.No.": i + 1, District: r.district, Block: r.block,
-      "MB Centers Required": r.mbCount, "HS100 Centers Required": r.hs100Count,
+      "Expected Registrations – Mission Buniyaad": r.expectedRegistrationsMB,
+      "MB Centers Required": r.mbCount,
+      "Expected Registrations – Haryana Super 100": r.expectedRegistrationsHS100,
+      "HS100 Centers Required": r.hs100Count,
     }));
     const centerRows = data.centers.filter(r => (!districtId || data.summary.some(s => s.districtId === districtId && s.blockId === r.blockId)) && (!blockId || r.blockId === blockId))
       .map((r, i) => ({ "S.No.": i + 1, District: r.district, Block: r.block, "Center Name": r.centerName, "Exam Type": r.examType, "Total Preferred School Count": r.preferredSchools }));
@@ -49,7 +52,7 @@ export default function SchoolPreferenceDashboard() {
       ws["!cols"] = headers.map(h => ({ wch: Math.max(h.length + 3, 18) }));
       XLSX.utils.book_append_sheet(wb, ws, name);
     };
-    add("Block Summary", summaryRows, ["S.No.", "District", "Block", "MB Centers Required", "HS100 Centers Required"]);
+    add("Block Summary", summaryRows, ["S.No.", "District", "Block", "Expected Registrations – Mission Buniyaad", "MB Centers Required", "Expected Registrations – Haryana Super 100", "HS100 Centers Required"]);
     add("Center Wise Count", centerRows, ["S.No.", "District", "Block", "Center Name", "Exam Type", "Total Preferred School Count"]);
     add("MB School Details", schoolRows(data.mbSchools), ["S.No.", "District", "Block", "School Name", "Center Name"]);
     add("HS100 School Details", schoolRows(data.hs100Schools), ["S.No.", "District", "Block", "School Name", "Center Name"]);

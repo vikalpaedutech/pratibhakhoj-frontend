@@ -94,8 +94,8 @@ export default function App() {
         <Route path="/admin/examination-centers" element={<Protected admin={true}><ExaminationCenters /></Protected>} />
         <Route path="/admin/download-students-data" element={<Protected admin={true}><AdminDownloadStudentsData /></Protected>} />
         <Route path="/school-center-preference" element={<Protected permissionCode="SCHOOL_CENTER_PREFERENCE"><SchoolCenterPreference /></Protected>} />
-        <Route path="/school-preference-dashboard" element={<Protected permissionCode="SCHOOL_CENTER_PREFERENCE"><SchoolPreferenceDashboard /></Protected>} />
-        <Route path="/school-preference-dashboard/blocks/:blockId" element={<Protected permissionCode="SCHOOL_CENTER_PREFERENCE"><SchoolPreferenceBlockDetails /></Protected>} />
+        <Route path="/school-preference-dashboard" element={<Protected permissionCode="SCHOOL_PREFERENCE_DASHBOARD"><SchoolPreferenceDashboard /></Protected>} />
+        <Route path="/school-preference-dashboard/blocks/:blockId" element={<Protected permissionCode="SCHOOL_PREFERENCE_DASHBOARD"><SchoolPreferenceBlockDetails /></Protected>} />
         <Route path="/school-center-preference/form" element={<Protected permissionCode="SCHOOL_CENTER_PREFERENCE"><SchoolCenterPreferenceForm /></Protected>} />
         <Route path="/school-center-preference/blocks/:blockId/schools" element={<Protected permissionCode="SCHOOL_CENTER_PREFERENCE"><SchoolCenterPreferenceSchools /></Protected>} />
         <Route path="/official/verification" element={<Protected permissionCode="OFFICIAL_VERIFICATION"><VerificationPage /></Protected>} />
