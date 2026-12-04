@@ -26,6 +26,9 @@ export default function Success() {
   const [loadingPreview, setLoadingPreview] = useState(true);
   const [previewError, setPreviewError] = useState("");
   const [downloading, setDownloading] = useState(false);
+  const [showDownloadVerification, setShowDownloadVerification] = useState(false);
+  const [downloadSrn, setDownloadSrn] = useState(srn || "");
+  const [downloadMobile, setDownloadMobile] = useState("");
   const [registrationStatus, setRegistrationStatus] = useState("Pending");
   const [rejectionRemark, setRejectionRemark] = useState("");
   const [statusLoading, setStatusLoading] = useState(Boolean(srn));
@@ -82,13 +85,68 @@ export default function Success() {
   }, [pdfUrl, user, authLoading]);
 
   const downloadAcknowledgement = async () => {
+    if (!user) {
+      setDownloadSrn(srn || downloadSrn || "");
+      setShowDownloadVerification(true);
+      setPreviewError("");
+      return;
+    }
+
     try {
       setDownloading(true);
-      let blob = pdfBlob;
-      if (!blob) {
-        const response = await fetch(`${pdfUrl}?download=1`, { credentials: user ? "include" : "omit", cache: "no-store", headers: authHeaders() });
-        if (!response.ok) throw new Error("Unable to download acknowledgement slip.");
-        blob = await response.blob();
+      const response = await fetch(`${pdfUrl}?download=1`, {
+        credentials: "include",
+        cache: "no-store",
+        headers: authHeaders(),
+      });
+      if (!response.ok) {
+        let message = "Unable to download acknowledgement slip.";
+        try { const data = await response.json(); message = data?.message || message; } catch {}
+        throw new Error(message);
+      }
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = `${slipId}-acknowledgement.pdf`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch (error) {
+      setPreviewError(error.message || "Unable to download acknowledgement slip.");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const verifyAndDownloadAcknowledgement = async (event) => {
+    event.preventDefault();
+    if (!downloadSrn.trim() || !downloadMobile.trim()) {
+      setPreviewError("Please enter your SRN and registered mobile number.");
+      return;
+    }
+
+    try {
+      setDownloading(true);
+      setPreviewError("");
+      const query = new URLSearchParams({
+        download: "1",
+        srn: downloadSrn.trim(),
+        mobile: downloadMobile.trim(),
+      });
+      const response = await fetch(`${pdfUrl}?${query.toString()}`, {
+        credentials: "omit",
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        let message = "Unable to verify your details. Please check your SRN and registered mobile number.";
+        try { const data = await response.json(); message = data?.message || message; } catch {}
+        throw new Error(message);
+      }
+      const blob = await response.blob();
+      if (!(response.headers.get("content-type") || "").includes("application/pdf")) {
+        throw new Error("The acknowledgement endpoint did not return a PDF.");
       }
       const objectUrl = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
@@ -98,6 +156,7 @@ export default function Success() {
       anchor.click();
       anchor.remove();
       setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      setShowDownloadVerification(false);
     } catch (error) {
       setPreviewError(error.message || "Unable to download acknowledgement slip.");
     } finally {
@@ -139,8 +198,40 @@ export default function Success() {
           {!loadingPreview && !previewError && previewUrl && <iframe title="Acknowledgement Slip Preview" src={previewUrl} className="pdf-preview" />}
         </div>
 
+        {!user && showDownloadVerification && (
+          <form className="acknowledgement-download-verification" onSubmit={verifyAndDownloadAcknowledgement}>
+            <h3>Verify to Download Acknowledgement Slip</h3>
+            <p>Enter your SRN and registered mobile number to securely download your acknowledgement slip.</p>
+            <label htmlFor="ack-download-srn">SRN</label>
+            <input
+              id="ack-download-srn"
+              type="text"
+              value={downloadSrn}
+              onChange={(event) => setDownloadSrn(event.target.value)}
+              required
+              autoComplete="off"
+            />
+            <label htmlFor="ack-download-mobile">Registered Mobile Number</label>
+            <input
+              id="ack-download-mobile"
+              type="tel"
+              inputMode="numeric"
+              value={downloadMobile}
+              onChange={(event) => setDownloadMobile(event.target.value)}
+              required
+              autoComplete="tel"
+            />
+            <div className="success-actions acknowledgement-actions">
+              <button type="submit" className="primary" disabled={downloading}>
+                {downloading ? "Verifying…" : "Verify & Download"}
+              </button>
+              <button type="button" className="secondary" onClick={() => setShowDownloadVerification(false)} disabled={downloading}>Cancel</button>
+            </div>
+          </form>
+        )}
+
         <div className="success-actions acknowledgement-actions">
-          <button type="button" className="primary" onClick={downloadAcknowledgement} disabled={downloading || loadingPreview}>
+          <button type="button" className="primary" onClick={downloadAcknowledgement} disabled={downloading || loadingPreview || showDownloadVerification}>
             {downloading ? "Preparing PDF…" : "Download Acknowledgement"}
           </button>
           {canEdit && (

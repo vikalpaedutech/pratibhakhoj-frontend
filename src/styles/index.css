@@ -965,3 +965,11 @@
 .permission-access .permission-check { justify-content:center; }
 .permission-empty { text-align:center; color:#64748b !important; padding:26px !important; }
 @media(max-width:650px) { .permission-toolbar,.permission-table-head { align-items:stretch; flex-direction:column; } .permission-save-top { width:100%; } .permission-search { width:100%; } }
+
+.acknowledgement-download-verification{max-width:520px;margin:22px auto 0;padding:22px;border:1px solid #dfe4ec;border-radius:12px;background:#fff;display:flex;flex-direction:column;gap:9px;text-align:left}
+.acknowledgement-download-verification h3{margin:0 0 2px;color:#243b78;font-size:19px}
+.acknowledgement-download-verification p{margin:0 0 8px;color:#65728a;font-size:13px;line-height:1.55}
+.acknowledgement-download-verification label{font-size:13px;font-weight:700;color:#344054}
+.acknowledgement-download-verification input{width:100%;min-height:44px;padding:10px 12px;border:1px solid #cfd6e1;border-radius:8px;font:inherit;color:#172033;background:#fff}
+.acknowledgement-download-verification input:focus{outline:2px solid rgba(49,68,125,.18);border-color:#31447d}
+.acknowledgement-download-verification .acknowledgement-actions{margin-top:10px}
