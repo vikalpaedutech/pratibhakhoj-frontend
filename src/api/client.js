@@ -12,7 +12,10 @@ export const api = axios.create({
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("accessToken");
-  if (token) {
+  const skipAuth = config.skipAuth === true;
+  delete config.skipAuth;
+  if (skipAuth) config.withCredentials = false;
+  if (token && !skipAuth) {
     config.headers = config.headers || {};
     config.headers.Authorization = `Bearer ${token}`;
   }

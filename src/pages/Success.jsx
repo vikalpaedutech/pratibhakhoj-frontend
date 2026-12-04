@@ -4,9 +4,11 @@ import { API_BASE_URL, api, unwrap } from "../api/client";
 import PortalHeader from "../components/PortalHeader";
 import PortalFooter from "../components/PortalFooter";
 import OfficialShell from "../components/OfficialShell";
+import { useAuth } from "../context/AuthContext";
 
 export default function Success() {
   const { slipId } = useParams();
+  const { user, loading: authLoading } = useAuth();
   const [params] = useSearchParams();
   const examType = params.get("examType") === "HS100" ? "HS100" : "MB";
   const srn = params.get("srn");
@@ -15,6 +17,10 @@ export default function Success() {
   const nextRegistration = params.get("next") || `/official/register/${examType}`;
 
   const pdfUrl = `${API_BASE_URL}/students/acknowledgement/${encodeURIComponent(slipId)}`;
+  const authHeaders = () => {
+    const token = localStorage.getItem("accessToken");
+    return user && token ? { Authorization: `Bearer ${token}` } : {};
+  };
   const [previewUrl, setPreviewUrl] = useState("");
   const [pdfBlob, setPdfBlob] = useState(null);
   const [loadingPreview, setLoadingPreview] = useState(true);
@@ -49,13 +55,14 @@ export default function Success() {
   const canEdit = !statusLoading && requestedEditable && registrationStatus !== "Verified";
 
   useEffect(() => {
+    if (authLoading) return undefined;
     let objectUrl = "";
     let cancelled = false;
     const loadPdf = async () => {
       try {
         setLoadingPreview(true);
         setPreviewError("");
-        const response = await fetch(pdfUrl, { credentials: "include", cache: "no-store" });
+        const response = await fetch(`${pdfUrl}?preview=1`, { credentials: user ? "include" : "omit", cache: "no-store", headers: authHeaders() });
         if (!response.ok) throw new Error("Unable to load acknowledgement slip.");
         const contentType = response.headers.get("content-type") || "";
         if (!contentType.includes("application/pdf")) throw new Error("The acknowledgement endpoint did not return a PDF.");
@@ -72,14 +79,14 @@ export default function Success() {
     };
     loadPdf();
     return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [pdfUrl]);
+  }, [pdfUrl, user, authLoading]);
 
   const downloadAcknowledgement = async () => {
     try {
       setDownloading(true);
       let blob = pdfBlob;
       if (!blob) {
-        const response = await fetch(`${pdfUrl}?download=1`, { credentials: "include", cache: "no-store" });
+        const response = await fetch(`${pdfUrl}?download=1`, { credentials: user ? "include" : "omit", cache: "no-store", headers: authHeaders() });
         if (!response.ok) throw new Error("Unable to download acknowledgement slip.");
         blob = await response.blob();
       }

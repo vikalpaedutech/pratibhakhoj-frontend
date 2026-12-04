@@ -46,7 +46,7 @@ function DashboardCards() {
 
     const requests = ["MB", "HS100"].map((examType) =>
       canViewExam(examType)
-        ? api.get(`/students/public-level1-dashboard/${examType}`).then((response) => [examType, unwrap(response) || {}])
+        ? api.get(`/students/public-level1-dashboard/${examType}`, { skipAuth: !user }).then((response) => [examType, unwrap(response) || {}])
         : Promise.resolve([examType, null])
     );
 
@@ -131,9 +131,9 @@ export default function PublicLevel1Dashboard() {
     );
   }
 
-  if (view === "block-school") return <BlockSchoolDashboard examType={code} exam={exam} />;
-  if (view === "school") return <SchoolDashboard examType={code} exam={exam} />;
-  return <DistrictBlockDashboard examType={code} exam={exam} />;
+  if (view === "block-school") return <BlockSchoolDashboard examType={code} exam={exam} authenticated={Boolean(user)} />;
+  if (view === "school") return <SchoolDashboard examType={code} exam={exam} authenticated={Boolean(user)} />;
+  return <DistrictBlockDashboard examType={code} exam={exam} authenticated={Boolean(user)} />;
 }
 
 function DashboardNav({ examType, current }) {
@@ -162,7 +162,7 @@ function DashboardNav({ examType, current }) {
   );
 }
 
-function DistrictBlockDashboard({ examType, exam }) {
+function DistrictBlockDashboard({ examType, exam, authenticated = false }) {
   const [districts, setDistricts] = useState([]);
   const [districtOptions, setDistrictOptions] = useState([]);
   const [districtId, setDistrictId] = useState("");
@@ -177,13 +177,13 @@ function DistrictBlockDashboard({ examType, exam }) {
     try {
       const params = new URLSearchParams();
       if (selectedDistrictId) params.set("districtId", selectedDistrictId);
-      const data = unwrap(await api.get(`/students/public-level1-dashboard/${examType}?${params.toString()}`)) || {};
+      const data = unwrap(await api.get(`/students/public-level1-dashboard/${examType}?${params.toString()}`, { skipAuth: !authenticated })) || {};
       setDistricts(data.districts || []); setTotal(data.totalRegistrations || 0); setOpenDistricts(new Set()); setAppliedDistrictId(selectedDistrictId || "");
     } catch (err) { setError(err.response?.data?.message || "Unable to load dashboard."); }
     finally { setLoading(false); }
   };
   useEffect(() => {
-    api.get("/regions/districts").then(response => setDistrictOptions(unwrap(response) || []))
+    api.get("/regions/districts", { skipAuth: !authenticated }).then(response => setDistrictOptions(unwrap(response) || []))
       .catch(err => setError(err.response?.data?.message || "Unable to load districts."));
     load("");
   }, [examType]);
@@ -226,7 +226,7 @@ function DistrictBlockDashboard({ examType, exam }) {
   </DashboardShell>;
 }
 
-function BlockSchoolDashboard({ examType, exam }) {
+function BlockSchoolDashboard({ examType, exam, authenticated = false }) {
   const [blocks,setBlocks]=useState([]);
   const [districts,setDistricts]=useState([]);
   const [availableBlocks,setAvailableBlocks]=useState([]);
@@ -246,13 +246,13 @@ function BlockSchoolDashboard({ examType, exam }) {
       if(nextFilters.blockId)params.set("blockId",nextFilters.blockId);
       if(nextFilters.schoolTypes?.length)params.set("schoolTypes",nextFilters.schoolTypes.join(","));
       if(nextFilters.registrationCount.trim())params.set("registrationCount",nextFilters.registrationCount.trim());
-      const data=unwrap(await api.get(`/students/public-level1-block-school-dashboard/${examType}?${params.toString()}`))||{};
+      const data=unwrap(await api.get(`/students/public-level1-block-school-dashboard/${examType}?${params.toString()}`, { skipAuth: !authenticated }))||{};
       const rows=data.blocks||[];setBlocks(rows);setTotal(data.totalRegistrations||0);setOpenBlocks(new Set(rows.map(row=>String(row._id))));setAppliedFilters({...nextFilters,schoolTypes:[...(nextFilters.schoolTypes||[])]});
     }catch(err){setError(err.response?.data?.message||"Unable to load dashboard.");}
     finally{setLoading(false);}
   };
   useEffect(()=>{
-    Promise.all([api.get("/regions/districts"),api.get("/regions/schools")]).then(([dr,sr])=>{
+    Promise.all([api.get("/regions/districts", { skipAuth: !authenticated }),api.get("/regions/schools", { skipAuth: !authenticated })]).then(([dr,sr])=>{
       setDistricts(unwrap(dr)||[]);
       const types=[...new Set((unwrap(sr)||[]).map(row=>row.schoolType).filter(Boolean))].sort();
       setSchoolTypeOptions(types.map(value=>({value,label:value})));
@@ -261,7 +261,7 @@ function BlockSchoolDashboard({ examType, exam }) {
   },[examType]);
   useEffect(()=>{
     if(!filters.districtId){setAvailableBlocks([]);return;}
-    api.get(`/regions/blocks?districtId=${filters.districtId}`).then(r=>setAvailableBlocks(unwrap(r)||[])).catch(()=>setAvailableBlocks([]));
+    api.get(`/regions/blocks?districtId=${filters.districtId}`, { skipAuth: !authenticated }).then(r=>setAvailableBlocks(unwrap(r)||[])).catch(()=>setAvailableBlocks([]));
   },[filters.districtId]);
   const toggle=id=>setOpenBlocks(current=>{const next=new Set(current);const key=String(id);if(next.has(key))next.delete(key);else next.add(key);return next;});
   const expandAll=()=>setOpenBlocks(new Set(blocks.map(row=>String(row._id))));
@@ -314,7 +314,7 @@ function BlockSchoolDashboard({ examType, exam }) {
   </DashboardShell>;
 }
 
-function SchoolDashboard({ examType, exam }) {
+function SchoolDashboard({ examType, exam, authenticated = false }) {
   const [districts, setDistricts] = useState([]);
   const [blocks, setBlocks] = useState([]);
   const [schools, setSchools] = useState([]);
@@ -327,7 +327,7 @@ function SchoolDashboard({ examType, exam }) {
   const [image, setImage] = useState(null);
 
   useEffect(() => {
-    api.get("/regions/districts")
+    api.get("/regions/districts", { skipAuth: !authenticated })
       .then((response) => setDistricts(unwrap(response) || []))
       .catch((err) => setError(err.response?.data?.message || "Unable to load districts."))
       .finally(() => setLoadingRegions(false));
@@ -337,7 +337,7 @@ function SchoolDashboard({ examType, exam }) {
     if (!filters.districtId) {
       setBlocks([]); setSchools([]); setFilters((old) => ({ ...old, blockId: "", schoolId: "" })); return;
     }
-    api.get(`/regions/blocks?districtId=${filters.districtId}`)
+    api.get(`/regions/blocks?districtId=${filters.districtId}`, { skipAuth: !authenticated })
       .then((response) => setBlocks(unwrap(response) || []))
       .catch(() => setBlocks([]));
   }, [filters.districtId]);
@@ -346,7 +346,7 @@ function SchoolDashboard({ examType, exam }) {
     if (!filters.districtId || !filters.blockId) {
       setSchools([]); setFilters((old) => ({ ...old, schoolId: "" })); return;
     }
-    api.get(`/regions/schools?districtId=${filters.districtId}&blockId=${filters.blockId}`)
+    api.get(`/regions/schools?districtId=${filters.districtId}&blockId=${filters.blockId}`, { skipAuth: !authenticated })
       .then((response) => setSchools(unwrap(response) || []))
       .catch(() => setSchools([]));
   }, [filters.districtId, filters.blockId]);
@@ -361,7 +361,7 @@ function SchoolDashboard({ examType, exam }) {
     setLoading(true); setError("");
     try {
       const params = new URLSearchParams(filters);
-      const data = unwrap(await api.get(`/students/public-level1-school-dashboard/${examType}?${params.toString()}`)) || {};
+      const data = unwrap(await api.get(`/students/public-level1-school-dashboard/${examType}?${params.toString()}`, { skipAuth: !authenticated })) || {};
       setStudents(data.students || []); setTotal(data.total || 0);
     } catch (err) {
       setError(err.response?.data?.message || "Unable to load school registrations.");

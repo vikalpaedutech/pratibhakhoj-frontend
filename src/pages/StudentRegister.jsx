@@ -44,7 +44,9 @@ export default function StudentRegister({ editMode = false, officialMode = false
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [stage, setStage] = useState(editMode ? "form" : "lookup");
+  const [stage, setStage] = useState(editMode ? ((!officialMode && !allRegistrationsMode && !user) ? "authentication" : "form") : "lookup");
+  const [verifiedSlipId, setVerifiedSlipId] = useState(""); 
+  const [credentialSlipId, setCredentialSlipId] = useState("");
   const [officialStudentId, setOfficialStudentId] = useState(null);
   const [isOwnOfficialRegistration, setIsOwnOfficialRegistration] = useState(false);
   const [srn, setSrn] = useState(editSrn || "");
@@ -68,6 +70,10 @@ export default function StudentRegister({ editMode = false, officialMode = false
   const [manualSchoolName, setManualSchoolName] = useState("");
   const [removeStudentImage, setRemoveStudentImage] = useState(false);
   const [removePreviousClassResult, setRemovePreviousClassResult] = useState(false);
+
+  useEffect(() => {
+    if (user && stage === "authentication") setStage("form");
+  }, [user, stage]);
 
   const availableDistricts = useMemo(() => {
     if (!officialMode || allRegistrationsMode) return districts;
@@ -151,19 +157,20 @@ export default function StudentRegister({ editMode = false, officialMode = false
 
   useEffect(() => {
     if (!editMode || (!editSrn && !editId)) return;
+    if (!officialMode && !allRegistrationsMode && !user && !verifiedSlipId) return;
 
     const loadStudent = async () => {
       setLoading(true);
       try {
-        const student = unwrap(
-          await api.get(
-            allRegistrationsMode
-              ? `/students/all-registrations/record/${editId}?examType=${examType}`
-              : officialMode
-                ? `/students/official/${editSrn}?examType=${examType}`
-                : `/students/public/${editSrn}?examType=${examType}`
-          )
-        );
+        const studentUrl = allRegistrationsMode
+          ? `/students/all-registrations/record/${editId}?examType=${examType}`
+          : officialMode
+            ? `/students/official/${editSrn}?examType=${examType}`
+            : `/students/public/${editSrn}?examType=${examType}${verifiedSlipId ? `&slipId=${encodeURIComponent(verifiedSlipId)}` : ""}`;
+        const student = unwrap(await api.get(
+          studentUrl,
+          (!officialMode && !allRegistrationsMode && !user) ? { skipAuth: true } : {}
+        ));
 
         const districtId =
           typeof student.districtId === "object" ? student.districtId?._id : student.districtId;
@@ -244,7 +251,7 @@ export default function StudentRegister({ editMode = false, officialMode = false
     };
 
     loadStudent();
-  }, [editMode, editSrn, editId, examType, classOfStudent, officialMode, allRegistrationsMode, user?._id]);
+  }, [editMode, editSrn, editId, examType, classOfStudent, officialMode, allRegistrationsMode, user?._id, verifiedSlipId]);
 
   const checkSrn = async (event) => {
     event.preventDefault();
@@ -468,6 +475,7 @@ export default function StudentRegister({ editMode = false, officialMode = false
 
       payload.set("studentSrn", allRegistrationsMode ? String(form.studentSrn || "").trim() : (srn || form.studentSrn));
       payload.set("examType", examType);
+      if (editMode && !officialMode && !allRegistrationsMode && !user && verifiedSlipId) payload.set("slipId", verifiedSlipId);
       payload.set("schoolEntry", form.schoolEntry || "db");
       payload.set("schoolNameManual", form.schoolEntry === "manual" ? manualSchoolName.trim() : "");
       payload.set("classOfStudent", String(allRegistrationsMode ? form.classOfStudent : classOfStudent));
@@ -483,7 +491,7 @@ export default function StudentRegister({ editMode = false, officialMode = false
             ? await api.patch(`/students/${officialStudentId}`, payload)
             : await api.post("/students/official-register", payload))
           : (editMode
-            ? await api.put(`/students/public/${srn}`, payload)
+            ? await api.put(`/students/public/${srn}`, payload, !user ? { skipAuth: true } : {})
             : await api.post("/students/public-register", payload));
 
       const student = unwrap(response);
@@ -507,6 +515,47 @@ export default function StudentRegister({ editMode = false, officialMode = false
       setLoading(false);
     }
   };
+
+  if (stage === "authentication") {
+    const verifyCredentials = async (event) => {
+      event.preventDefault();
+      setError("");
+      if (!/^\d{10}$/.test(String(editSrn || "").trim())) {
+        setError("Invalid SRN. Please reopen the acknowledgement link.");
+        return;
+      }
+      if (!credentialSlipId.trim()) {
+        setError("Please enter your Slip ID.");
+        return;
+      }
+      setChecking(true);
+      try {
+        await api.get(`/students/public/${encodeURIComponent(editSrn)}?examType=${examType}&slipId=${encodeURIComponent(credentialSlipId.trim())}`, { skipAuth: true });
+        setSrn(editSrn);
+        setVerifiedSlipId(credentialSlipId.trim());
+        setStage("form");
+      } catch (err) {
+        setError(err.response?.data?.message || "SRN and Slip ID do not match.");
+      } finally {
+        setChecking(false);
+      }
+    };
+    const authenticationContent = (
+      <section className="srn-page">
+        <div className="srn-card">
+          <h2>Verify Your Registration</h2>
+          <p className="srn-helper">Enter your SRN and Slip ID to securely edit your registration.</p>
+          <form onSubmit={verifyCredentials}>
+            <Field label="SRN" value={editSrn || ""} readOnly />
+            <Field label="Slip ID *" value={credentialSlipId} onChange={(event) => setCredentialSlipId(event.target.value)} required autoFocus />
+            {error && <div className="error">{error}</div>}
+            <button className="primary full" disabled={checking}>{checking ? "Verifying…" : "Verify & Continue"}</button>
+          </form>
+        </div>
+      </section>
+    );
+    return <div className="public-page"><PortalHeader examType={examType} />{authenticationContent}<PortalFooter examType={examType} /></div>;
+  }
 
   if (stage === "lookup") {
     const lookupContent = (
