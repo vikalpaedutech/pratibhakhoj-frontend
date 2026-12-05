@@ -23,7 +23,7 @@ export default function Layout() {
     return <Navigate to="/admin/exam-controller" replace />;
   }
   if (!examSettings && location.pathname !== "/") return <div className="loading">Loading portal…</div>;
-  const publicPortal = location.pathname === "/" || location.pathname === "/attendance-sheet-dlc" || location.pathname.startsWith("/register/") || location.pathname.startsWith("/registration-success/");
+  const publicPortal = location.pathname === "/" || location.pathname === "/attendance-sheet-dlc" || location.pathname.startsWith("/register/") || location.pathname.startsWith("/registration-success/") || location.pathname === "/registration-status" || location.pathname.startsWith("/hs100-l1-admitcard");
   const workspaceRoute = location.pathname === "/official" || location.pathname.startsWith("/official/") || location.pathname === "/admin" || location.pathname.startsWith("/admin/");
   const dashboardRoute = location.pathname === "/dashboards-level-1" || location.pathname.startsWith("/dashboards-level-1/");
 

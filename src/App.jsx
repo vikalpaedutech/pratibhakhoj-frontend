@@ -12,6 +12,7 @@ import StudentList from "./pages/StudentList";
 import Level1Dashboard from "./pages/Level1Dashboard";
 import BulkStudentUpload from "./pages/BulkStudentUpload";
 import Success from "./pages/Success";
+import RegistrationStatus from "./pages/RegistrationStatus";
 import AdminRegions from "./pages/admin/AdminRegions";
 import AdminVerificationUsers from "./pages/admin/AdminVerificationUsers";
 import AdminUsers from "./pages/admin/AdminUsers";
@@ -36,6 +37,8 @@ import SchoolPreferenceDashboard from "./pages/SchoolPreferenceDashboard";
 import SchoolPreferenceBlockDetails from "./pages/SchoolPreferenceBlockDetails";
 import AttendanceSheetDlc from "./pages/AttendanceSheetDlc";
 import AdminDownloadStudentsData from "./pages/admin/AdminDownloadStudentsData";
+import AdmitCardManagement from "./pages/admin/AdmitCardManagement";
+import PublicHs100AdmitCard from "./pages/PublicHs100AdmitCard";
 
 function Protected({ children, admin = false, schoolVisit = false, dashboardCode = "", permissionCode = "", permissionByParam = null }) {
   const { user, role, loading, schoolVisitAccess, dashboardAccess = [], permissions = [] } = useAuth();
@@ -58,9 +61,13 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<Landing />} />
         <Route path="/attendance-sheet-dlc" element={<AttendanceSheetDlc />} />
+        <Route path="/hs100-l1-admitcard" element={<PublicHs100AdmitCard />} />
+        <Route path="/hs100-l1-admitcard-download" element={<PublicHs100AdmitCard downloadPage />} />
+        <Route path="/hs100-l1-admitcard-dowlnoad" element={<PublicHs100AdmitCard downloadPage />} />
         <Route path="/register/:type" element={<StudentRegister />} />
         <Route path="/register/:type/edit/:srn" element={<StudentRegister editMode />} />
         <Route path="/registration-success/:slipId" element={<Success />} />
+        <Route path="/registration-status" element={<RegistrationStatus />} />
         <Route path="/dashboards-level-1" element={<PublicLevel1Dashboard />} />
         <Route path="/dashboards-level-1/:examType" element={<PublicLevel1Dashboard />} />
         <Route path="/dashboards-level-1/:examType/:view" element={<PublicLevel1Dashboard />} />
@@ -93,6 +100,8 @@ export default function App() {
         <Route path="/admin/exam-controller" element={<Protected admin={true}><ExamController /></Protected>} />
         <Route path="/admin/examination-centers" element={<Protected admin={true}><ExaminationCenters /></Protected>} />
         <Route path="/admin/download-students-data" element={<Protected admin={true}><AdminDownloadStudentsData /></Protected>} />
+        <Route path="/admin/admit-cards" element={<Protected admin={true}><AdmitCardManagement mode="cards" /></Protected>} />
+        <Route path="/admin/schedules" element={<Protected admin={true}><AdmitCardManagement mode="schedules" /></Protected>} />
         <Route path="/school-center-preference" element={<Protected permissionCode="SCHOOL_CENTER_PREFERENCE"><SchoolCenterPreference /></Protected>} />
         <Route path="/school-preference-dashboard" element={<Protected permissionCode="SCHOOL_PREFERENCE_DASHBOARD"><SchoolPreferenceDashboard /></Protected>} />
         <Route path="/school-preference-dashboard/blocks/:blockId" element={<Protected permissionCode="SCHOOL_PREFERENCE_DASHBOARD"><SchoolPreferenceBlockDetails /></Protected>} />

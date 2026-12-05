@@ -36,7 +36,7 @@ const blank = {
 export default function StudentRegister({ editMode = false, officialMode = false, allRegistrationsMode = false }) {
   const { type, examType: routeExamType, srn: editSrn, id: editId } = useParams();
   const { user } = useAuth();
-  const selectedExamType = type || routeExamType;
+  const selectedExamType = String(type || routeExamType || "MB").trim().toUpperCase();
   const examType = selectedExamType === "HS100" ? "HS100" : "MB";
   const examName = examType === "MB" ? "Mission Buniyaad" : "Haryana Super 100";
   const classOfStudent = examType === "MB" ? 8 : 10;
@@ -44,6 +44,7 @@ export default function StudentRegister({ editMode = false, officialMode = false
   const navigate = useNavigate();
   const location = useLocation();
 
+  const [registrationControl, setRegistrationControl] = useState({ loading: true, enabled: true, message: "" });
   const [stage, setStage] = useState(editMode ? ((!officialMode && !allRegistrationsMode && !user) ? "authentication" : "form") : "lookup");
   const [verifiedSlipId, setVerifiedSlipId] = useState(""); 
   const [credentialSlipId, setCredentialSlipId] = useState("");
@@ -74,6 +75,16 @@ export default function StudentRegister({ editMode = false, officialMode = false
   useEffect(() => {
     if (user && stage === "authentication") setStage("form");
   }, [user, stage]);
+
+  useEffect(() => {
+    let active = true;
+    api.get("/exam-controller/public").then((response) => {
+      const controls = unwrap(response)?.registrationControls || {};
+      const control = controls[examType] || { enabled: true, message: "" };
+      if (active) setRegistrationControl({ loading: false, enabled: control.enabled !== false, message: control.message || "Registration is currently closed." });
+    }).catch(() => { if (active) setRegistrationControl({ loading: false, enabled: false, message: "Unable to verify registration availability. Please try again later." }); });
+    return () => { active = false; };
+  }, [examType]);
 
   const availableDistricts = useMemo(() => {
     if (!officialMode || allRegistrationsMode) return districts;
@@ -557,6 +568,29 @@ export default function StudentRegister({ editMode = false, officialMode = false
     return <div className="public-page"><PortalHeader examType={examType} />{authenticationContent}<PortalFooter examType={examType} /></div>;
   }
 
+  if (registrationControl.loading) {
+    const checkingNotice = <main className="srn-page"><div className="srn-card">Checking registration availability…</div></main>;
+    return officialMode
+      ? <OfficialShell>{checkingNotice}</OfficialShell>
+      : <div className="public-page"><PortalHeader examType={examType} />{checkingNotice}<PortalFooter examType={examType} /></div>;
+  }
+
+  if (!registrationControl.enabled) {
+    const closedNotice = (
+      <main className="srn-page" role="alert">
+        <div className="srn-card">
+          <h2>Registration Closed</h2>
+          <p>{registrationControl.message}</p>
+        </div>
+      </main>
+    );
+    // Keep authenticated users inside their official workspace. Do not show a
+    // public "Back to Home" action, which can navigate away from their session.
+    return officialMode
+      ? <OfficialShell>{closedNotice}</OfficialShell>
+      : <div className="public-page"><PortalHeader examType={examType} />{closedNotice}<PortalFooter examType={examType} /></div>;
+  }
+
   if (stage === "lookup") {
     const lookupContent = (
       <section className="srn-page">
@@ -895,6 +929,31 @@ export default function StudentRegister({ editMode = false, officialMode = false
         </form>
       </section>
     );
+
+  // Do not render any registration workflow until the server has confirmed
+  // availability. This prevents a direct URL from briefly exposing the form.
+  if (registrationControl.loading) {
+    return <div className="loading">Checking registration availability…</div>;
+  }
+
+  // Apply the same class-wise closure to public and authenticated/official
+  // registration URLs. The API independently enforces this restriction.
+  if (!registrationControl.enabled) {
+    const closedNotice = (
+      <main className="landing-main registration-closed-alert" role="alert">
+        <span className="class-highlight">{registrationControl.message}</span>
+      </main>
+    );
+    return officialMode ? (
+      <OfficialShell>{closedNotice}</OfficialShell>
+    ) : (
+      <div className="public-page">
+        <PortalHeader examType={examType} />
+        {closedNotice}
+        <PortalFooter examType={examType} />
+      </div>
+    );
+  }
 
   return officialMode ? <OfficialShell>{formContent}</OfficialShell> : (
     <div className="public-page">

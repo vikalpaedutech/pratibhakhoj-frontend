@@ -19,3 +19,8 @@ Updates from document 24(1).docx
 - MB and HS100 Registration Management pages include a full Excel export of all active Level 1 registrations for the selected exam type, with requested ObjectId and resolved region-name columns.
 
 Backend deployment note: run `npm run migrate:examination-center-index` once after deploying to replace the old globally unique center-code index with the examType-scoped compound index.
+
+Dependency fix:
+- jsPDF is declared as a frontend dependency.
+- The predev and prebuild lifecycle scripts install/synchronize jsPDF automatically before Vite starts or builds.
+- If needed, run `npm install jspdf@^3.0.4` manually from the frontend directory.

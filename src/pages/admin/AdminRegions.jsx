@@ -107,6 +107,21 @@ export default function AdminRegions() {
     }
   };
 
+
+  const exportRegions = async () => {
+    try {
+      const response = await api.get("/admin/regions/export", { responseType: "blob" });
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "regions-export.xlsx";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setErr(e.response?.data?.message || "Unable to export regions.");
+    }
+  };
+
   const template = async () => {
     try {
       const r = await api.get("/admin/regions/template", {
@@ -167,6 +182,15 @@ export default function AdminRegions() {
             Excel columns: districtName, districtId, blockName, blockId,
             schoolName, schoolCode.
           </p>
+
+          <button
+            className="secondary"
+            type="button"
+            onClick={exportRegions}
+            disabled={uploading}
+          >
+            Export Regions (with Object IDs)
+          </button>{" "}
 
           <button
             className="secondary"

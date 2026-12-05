@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-export default function PortalHeader({ examType = null }) {
+export default function PortalHeader({ examType = null, subtitle = "Registration Form" }) {
   const isMB = examType === "MB";
   const isHS100 = examType === "HS100";
 
@@ -17,7 +17,7 @@ export default function PortalHeader({ examType = null }) {
           {isMB && (
             <>
               <h1>Mission Buniyaad</h1>
-              <div className="portal-subtitle">Registration Form</div>
+              <div className="portal-subtitle">{subtitle}</div>
               <div className="portal-batch">Batch 2027-29</div>
             </>
           )}
@@ -25,7 +25,7 @@ export default function PortalHeader({ examType = null }) {
           {isHS100 && (
             <>
               <h1>Haryana Super 100</h1>
-              <div className="portal-subtitle">Registration Form</div>
+              <div className="portal-subtitle">{subtitle}</div>
               <div className="portal-batch">Batch 2027-29</div>
             </>
           )}
@@ -34,7 +34,7 @@ export default function PortalHeader({ examType = null }) {
             <>
               <h1>Mission Buniyaad</h1>
               <h2>Haryana Super 100</h2>
-              <div className="portal-subtitle">Registration Form</div>
+              <div className="portal-subtitle">{subtitle}</div>
               <div className="portal-batch">Batch 2027-29</div>
             </>
           )}

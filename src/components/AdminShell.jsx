@@ -48,6 +48,8 @@ export default function AdminShell({ children }) {
         ["Verification Users", "/admin/verification-users"],
         ["Permissions", "/admin/permissions"],
         ["Examination Centers", "/admin/examination-centers"],
+        ["Admit Cards", "/admin/admit-cards"],
+        ["Examination Schedules", "/admin/schedules"],
         ["Download Students Data", "/admin/download-students-data"],
         ["School Center Preference", "/school-center-preference"],
         ["School Preference Dash", "/school-preference-dashboard"],
