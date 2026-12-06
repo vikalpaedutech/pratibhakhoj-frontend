@@ -49,6 +49,7 @@ export default function AdminShell({ children }) {
         ["Permissions", "/admin/permissions"],
         ["Examination Centers", "/admin/examination-centers"],
         ["Admit Cards", "/admin/admit-cards"],
+        ["Allocation Report", "/admin/allocation-report"],
         ["Examination Schedules", "/admin/schedules"],
         ["Download Students Data", "/admin/download-students-data"],
         ["School Center Preference", "/school-center-preference"],

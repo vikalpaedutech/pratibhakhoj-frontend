@@ -48,7 +48,7 @@ export default function SchoolCenterPreferenceSchools() {
 
   const options = useMemo(() => data.centers.map(c => ({
     value: c._id,
-    label: `${c.examinationCenter} (${c.examinationCenterCode})`,
+    label: `${c.examinationCenter} (${c.examinationCenterCode}) || Capacity - ${c.examinationCenterCapacity}`,
   })), [data.centers]);
   const change = async (schoolId, option) => {
     const selectedValue = option?.value || "";
@@ -86,14 +86,15 @@ export default function SchoolCenterPreferenceSchools() {
     {busy ? <div className="panel loading">Loading schools…</div> : <div className="panel scp-school-table-panel">
       <div className="scp-table-caption"><div><h2>School-wise Preferences</h2><p>Select one examination center for each school. Changes are saved automatically.</p></div><span>{filtered.length} schools</span></div>
       <div className="table-wrap scp-school-table-wrap"><table className="scp-school-table">
-        <thead><tr><th className="scp-sno-col">S.No.</th><th className="scp-school-col">School Name / Code</th><th>Preference</th></tr></thead>
+        <thead><tr><th className="scp-sno-col">S.No.</th><th className="scp-school-col">School Name / Code</th><th>Registration Count</th><th>Preference</th></tr></thead>
         <tbody>
           {filtered.map((school,index) => <tr key={school._id}>
             <td className="scp-sno-col">{index + 1}</td>
             <td className="scp-school-col"><strong>{school.schoolName}</strong><span>{school.schoolCode || "—"}</span></td>
+            <td><strong>{Number(school.registrationCount || 0).toLocaleString("en-IN")}</strong></td>
             <td><Select classNamePrefix="scp-select" options={options} value={options.find(o=>o.value===idOf(school.preference1))||null} onChange={option=>change(school._id,option)} placeholder="Select Preference" isClearable isSearchable isDisabled={!!saving[school._id]} menuPortalTarget={document.body} styles={selectStyles} /></td>
           </tr>)}
-          {!filtered.length && <tr><td colSpan="3" className="scp-empty-state">No schools found. Try another school name or code.</td></tr>}
+          {!filtered.length && <tr><td colSpan="4" className="scp-empty-state">No schools found. Try another school name or code.</td></tr>}
         </tbody>
       </table></div>
     </div>}

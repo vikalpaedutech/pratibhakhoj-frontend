@@ -38,6 +38,7 @@ import SchoolPreferenceBlockDetails from "./pages/SchoolPreferenceBlockDetails";
 import AttendanceSheetDlc from "./pages/AttendanceSheetDlc";
 import AdminDownloadStudentsData from "./pages/admin/AdminDownloadStudentsData";
 import AdmitCardManagement from "./pages/admin/AdmitCardManagement";
+import AllocationReport from "./pages/admin/AllocationReport";
 import PublicHs100AdmitCard from "./pages/PublicHs100AdmitCard";
 
 function Protected({ children, admin = false, schoolVisit = false, dashboardCode = "", permissionCode = "", permissionByParam = null }) {
@@ -101,6 +102,7 @@ export default function App() {
         <Route path="/admin/examination-centers" element={<Protected admin={true}><ExaminationCenters /></Protected>} />
         <Route path="/admin/download-students-data" element={<Protected admin={true}><AdminDownloadStudentsData /></Protected>} />
         <Route path="/admin/admit-cards" element={<Protected admin={true}><AdmitCardManagement mode="cards" /></Protected>} />
+        <Route path="/admin/allocation-report" element={<Protected admin={true}><AllocationReport /></Protected>} />
         <Route path="/admin/schedules" element={<Protected admin={true}><AdmitCardManagement mode="schedules" /></Protected>} />
         <Route path="/school-center-preference" element={<Protected permissionCode="SCHOOL_CENTER_PREFERENCE"><SchoolCenterPreference /></Protected>} />
         <Route path="/school-preference-dashboard" element={<Protected permissionCode="SCHOOL_PREFERENCE_DASHBOARD"><SchoolPreferenceDashboard /></Protected>} />
