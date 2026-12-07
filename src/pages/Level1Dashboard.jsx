@@ -34,6 +34,7 @@ export default function Level1Dashboard() {
   const [selected, setSelected] = useState(new Set());
   const [loading, setLoading] = useState(false);
   const [bulkAckLoading, setBulkAckLoading] = useState(false);
+  const [bulkAdmitLoading, setBulkAdmitLoading] = useState(false);
   const [error, setError] = useState("");
   const [admitCardLive, setAdmitCardLive] = useState(false);
 
@@ -116,6 +117,34 @@ export default function Level1Dashboard() {
     } finally { setBulkAckLoading(false); }
   };
 
+
+  const bulkAdmit = async () => {
+    if (examType !== "HS100" || !selected.size || bulkAdmitLoading) return;
+    setBulkAdmitLoading(true);
+    setError("");
+    try {
+      const response = await api.post(
+        "/students/bulk/admit-cards",
+        { studentIds: [...selected], examType: "HS100" },
+        { responseType: "blob", timeout: 120000 }
+      );
+      const url = URL.createObjectURL(response.data);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "HS100_L1_Admit_Cards.zip";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      let message = "Unable to download L1 admit cards.";
+      if (e.response?.data instanceof Blob) {
+        try { const payload = JSON.parse(await e.response.data.text()); message = payload.message || message; } catch {}
+      } else message = e.response?.data?.message || message;
+      setError(message);
+    } finally { setBulkAdmitLoading(false); }
+  };
+
   return (
     <OfficialShell>
       <section className="official-dashboard level1-dashboard">
@@ -125,7 +154,12 @@ export default function Level1Dashboard() {
               <div className="eyebrow">{exam.label.toUpperCase()}</div>
               <h1>{exam.label} Dashboard</h1>
             </div>
-            <button className="primary" onClick={bulkAck} disabled={!selected.size || bulkAckLoading}>{bulkAckLoading ? <><span className="button-spinner" aria-hidden="true" />Preparing slips…</> : "Download All Slip"}</button>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <button className="primary" onClick={bulkAck} disabled={!selected.size || bulkAckLoading}>{bulkAckLoading ? <><span className="button-spinner" aria-hidden="true" />Preparing slips…</> : "Download All Slip"}</button>
+              {examType === "HS100" && (
+                <button className="secondary" onClick={bulkAdmit} disabled={!selected.size || bulkAdmitLoading}>{bulkAdmitLoading ? <><span className="button-spinner" aria-hidden="true" />Preparing admit cards…</> : "Download All Admit"}</button>
+              )}
+            </div>
           </div>
 
           <div className="level1-filters">
@@ -162,7 +196,17 @@ export default function Level1Dashboard() {
                   return <tr key={student._id}>
                     <td>{(pagination.page - 1) * pagination.limit + index + 1}</td><td>{student.studentSrn}</td><td>{student.name}</td><td>{student.fatherName}</td><td>{district}</td><td>{block}</td><td>{school}</td>
                     <td><Link to={`/official/register/${examType}/edit/${student.studentSrn}`}>Edit</Link></td>
-                    <td>{admitCardLive ? (examType === "HS100" ? <a href={`/hs100-l1-admitcard?srn=${encodeURIComponent(student.studentSrn)}`} target="_blank" rel="noreferrer">L1 Admit Card</a> : <span>L1 Admit Card</span>) : <a href={`${API_BASE_URL}/students/acknowledgement/${student.slipId}`} target="_blank" rel="noreferrer">Acknowledgement</a>}</td>
+                    <td>
+                      {examType === "HS100" ? (
+                        <>
+                          <a href={`${API_BASE_URL}/students/acknowledgement/${student.slipId}`} target="_blank" rel="noreferrer">Acknowledgement</a>
+                          {" | "}
+                          <a href={`${API_BASE_URL}/public/admit-cards/download/${encodeURIComponent(student.studentSrn)}`} target="_blank" rel="noreferrer">L1 Admit Card</a>
+                        </>
+                      ) : (
+                        admitCardLive ? <span>L1 Admit Card</span> : <a href={`${API_BASE_URL}/students/acknowledgement/${student.slipId}`} target="_blank" rel="noreferrer">Acknowledgement</a>
+                      )}
+                    </td>
                     <td><input type="checkbox" checked={selected.has(String(student._id))} onChange={() => toggleOne(student._id)} /></td>
                   </tr>;
                 })}

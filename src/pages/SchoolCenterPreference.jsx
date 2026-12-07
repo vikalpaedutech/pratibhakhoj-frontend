@@ -44,6 +44,35 @@ export default function SchoolCenterPreference() {
   const [message, setMessage] = useState("");
   const [editor, setEditor] = useState(null);
   const [viewing, setViewing] = useState(null);
+  const [preferenceSettings, setPreferenceSettings] = useState({ mbPreferenceOpen: true, hs100PreferenceOpen: true });
+  const [settingsBusy, setSettingsBusy] = useState(true);
+  const isAdmin = role?.code === "ADMIN";
+
+  useEffect(() => {
+    api.get("/examination-centers/preference-settings")
+      .then(response => setPreferenceSettings({
+        mbPreferenceOpen: unwrap(response)?.mbPreferenceOpen !== false,
+        hs100PreferenceOpen: unwrap(response)?.hs100PreferenceOpen !== false,
+      }))
+      .catch(e => setError(e.response?.data?.message || "Unable to load preference settings"))
+      .finally(() => setSettingsBusy(false));
+  }, []);
+
+  const updatePreferenceSetting = async (key, value) => {
+    const next = { ...preferenceSettings, [key]: value };
+    setSettingsBusy(true); setError(""); setMessage("");
+    try {
+      const response = await api.put("/examination-centers/preference-settings", next);
+      const saved = unwrap(response);
+      setPreferenceSettings({
+        mbPreferenceOpen: saved?.mbPreferenceOpen !== false,
+        hs100PreferenceOpen: saved?.hs100PreferenceOpen !== false,
+      });
+      setMessage(`${key === "mbPreferenceOpen" ? "MB" : "HS100"} Preference ${value ? "opened" : "closed"} successfully.`);
+    } catch (e) {
+      setError(e.response?.data?.message || "Unable to update preference setting");
+    } finally { setSettingsBusy(false); }
+  };
 
   useEffect(() => {
     api.get("/regions/my-districts")
@@ -89,7 +118,11 @@ export default function SchoolCenterPreference() {
 
   const updateBlock = (blockId, key, value) => setBlocks(old => old.map(row => row.blockId === blockId ? { ...row, [key]: value } : row));
   const saveBlock = async block => {
-    if ([block.expectedRegistrationsMB, block.centersRequiredMB, block.expectedRegistrationsHS100, block.centersRequiredHS100].some(v => v === "" || v === null || v === undefined)) { setError("Please fill all program-wise requirement counts before submitting."); return; }
+    const requiredValues = [
+      ...(preferenceSettings.mbPreferenceOpen ? [block.expectedRegistrationsMB, block.centersRequiredMB] : []),
+      ...(preferenceSettings.hs100PreferenceOpen ? [block.expectedRegistrationsHS100, block.centersRequiredHS100] : []),
+    ];
+    if (requiredValues.some(v => v === "" || v === null || v === undefined)) { setError("Please fill all open program-wise requirement counts before submitting."); return; }
     setBusy(true); setError(""); setMessage("");
     try {
       await api.put(`/examination-centers/blocks/${block.blockId}/requirements`, {
@@ -181,6 +214,20 @@ export default function SchoolCenterPreference() {
   return <WorkspaceShell><section className="admin-page">
     <div className="admin-page-head"><div><div className="eyebrow">EXAMINATION MANAGEMENT</div><h1>School Center Preference</h1><p>Configure block-wise registration estimates and allocate preferred schools to examination centers.</p></div></div>
 
+    {isAdmin && <div className="panel" style={{display:"flex",gap:16,alignItems:"center",flexWrap:"wrap"}}>
+      <strong style={{color:"#1e293b",marginRight:4}}>Preference Controls</strong>
+      {[
+        { key: "mbPreferenceOpen", label: "Close MB Preference", isOpen: preferenceSettings.mbPreferenceOpen },
+        { key: "hs100PreferenceOpen", label: "Close HS100 Preference", isOpen: preferenceSettings.hs100PreferenceOpen },
+      ].map(item => <button key={item.key} type="button" disabled={settingsBusy} onClick={() => updatePreferenceSetting(item.key, !item.isOpen)} style={{display:"inline-flex",alignItems:"center",gap:10,border:"1px solid #cbd5e1",borderRadius:999,padding:"9px 13px",background:"#fff",color:"#334155",fontWeight:800,cursor:settingsBusy?"wait":"pointer"}}>
+        {item.label}
+        <span aria-hidden="true" style={{width:38,height:22,borderRadius:99,background:item.isOpen?"#16a34a":"#64748b",padding:3,display:"inline-flex",alignItems:"center",justifyContent:item.isOpen?"flex-end":"flex-start",boxSizing:"border-box",transition:"all .15s"}}>
+          <span style={{width:16,height:16,borderRadius:"50%",background:"#fff",boxShadow:"0 1px 3px rgba(0,0,0,.25)"}} />
+        </span>
+        <span style={{fontSize:11,color:item.isOpen?"#15803d":"#b91c1c"}}>{item.isOpen?"OPEN":"CLOSED"}</span>
+      </button>)}
+    </div>}
+
     <div className="panel">
       <div className="form-grid" style={{ alignItems: "end" }}>
         <label className="field"><span>District Filter</span><Select
@@ -212,20 +259,18 @@ export default function SchoolCenterPreference() {
           return <div key={block.blockId} className="scp-block-card" style={{background:blockOvershooting?"#fee2e2":"#dcfce7",border:`2px solid ${blockOvershooting?"#dc2626":"#16a34a"}`,borderRadius:18,padding:22,boxShadow:"0 8px 24px rgba(15,23,42,.05)"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:8}}>
             <div><div style={{fontSize:11,fontWeight:800,letterSpacing:".08em",color:"#64748b"}}>BLOCK {String(index+1).padStart(2,"0")}</div><h3 style={{margin:"4px 0 0",fontSize:20,fontWeight:800,color:"#1e293b"}}>{block.blockName}</h3>
-              <div style={{display:"flex",gap:12,flexWrap:"wrap",marginTop:7,fontSize:12,fontWeight:800,color:"#334155"}}><span>MB Reg: {Number(block.registrationCountMB||0).toLocaleString("en-IN")}</span><span>HS100 Reg: {Number(block.registrationCountHS100||0).toLocaleString("en-IN")}</span></div>
+              <div style={{display:"flex",gap:12,flexWrap:"wrap",marginTop:7,fontSize:12,fontWeight:800,color:"#334155"}}>{preferenceSettings.mbPreferenceOpen && <span>MB Reg: {Number(block.registrationCountMB||0).toLocaleString("en-IN")}</span>}{preferenceSettings.hs100PreferenceOpen && <span>HS100 Reg: {Number(block.registrationCountHS100||0).toLocaleString("en-IN")}</span>}</div>
             </div>
             <span style={{fontSize:11,fontWeight:800,padding:"6px 9px",borderRadius:20,background:block.isSubmitted?"#dcfce7":"#fff7ed",color:block.isSubmitted?"#166534":"#9a3412"}}>{block.isSubmitted?"SAVED":"PENDING"}</span>
           </div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:12}}>
             {[
-              ["expectedRegistrationsMB","Expected Registrations – Mission Buniyaad"],
-              ["centersRequiredMB","Centers Required For Mission Buniyaad"],
-              ["expectedRegistrationsHS100","Expected Registrations – Haryana Super 100"],
-              ["centersRequiredHS100","Centers Required For Haryana Super 100"],
+              ...(preferenceSettings.mbPreferenceOpen ? [["expectedRegistrationsMB","Expected Registrations – Mission Buniyaad"],["centersRequiredMB","Centers Required For Mission Buniyaad"]] : []),
+              ...(preferenceSettings.hs100PreferenceOpen ? [["expectedRegistrationsHS100","Expected Registrations – Haryana Super 100"],["centersRequiredHS100","Centers Required For Haryana Super 100"]] : []),
              ].map(([key,label])=><label key={key} className="field scp-requirement-field" style={{margin:0,minWidth:0}}><span style={{fontSize:14,fontWeight:800,height:76,minHeight:76,lineHeight:1.35,display:"flex",alignItems:"flex-start"}}>{label}</span><input type="number" min="0" step="1" placeholder="Enter value" value={block[key] ?? ""} onChange={e=>updateBlock(block.blockId,key,e.target.value)} style={{width:"100%",height:48,boxSizing:"border-box",border:"2px solid #202020",borderRadius:10,fontWeight:700,color:"#172554",background:"#fff",padding:"10px 12px"}} /></label>)}
           </div>
-          <button type="button" className="primary" onClick={()=>saveBlock(block)} disabled={busy} style={{width:"100%",marginTop:16,minHeight:46,borderRadius:11,fontSize:14,fontWeight:800}}>Save Requirements</button>
-          {["MB","HS100"].map(program => {
+          {(preferenceSettings.mbPreferenceOpen || preferenceSettings.hs100PreferenceOpen) && <button type="button" className="primary" onClick={()=>saveBlock(block)} disabled={busy} style={{width:"100%",marginTop:16,minHeight:46,borderRadius:11,fontSize:14,fontWeight:800}}>Save Requirements</button>}
+          {["MB","HS100"].filter(program => program === "MB" ? preferenceSettings.mbPreferenceOpen : preferenceSettings.hs100PreferenceOpen).map(program => {
             const label = program === "MB" ? "MB" : "HS100";
             const list = centersByBlock[`${block.blockId}_${program}`] || [];
             const required = Number(program === "MB" ? block.centersRequiredMB || 0 : block.centersRequiredHS100 || 0);
@@ -238,10 +283,10 @@ export default function SchoolCenterPreference() {
       </div>
     </div>}
 
-    {blocks.filter(block => ["MB","HS100"].some(program => (centersByBlock[`${block.blockId}_${program}`] || []).length > 0)).map(block => <div className="panel" key={block.blockId}>
+    {blocks.filter(block => ["MB","HS100"].some(program => (program === "MB" ? preferenceSettings.mbPreferenceOpen : preferenceSettings.hs100PreferenceOpen) && (centersByBlock[`${block.blockId}_${program}`] || []).length > 0)).map(block => <div className="panel" key={block.blockId}>
       <div className="panel-head"><h3>{block.blockName} – Created Centers</h3></div>
       <div className="table-wrap"><table><thead><tr><th>#</th><th>Center Name</th><th>Center Code</th><th>Center Capacity</th><th>Total Preferred Schools</th></tr></thead><tbody>
-        {["MB","HS100"].flatMap(program => (centersByBlock[`${block.blockId}_${program}`] || []).map(center => ({...center, _program:program}))).map((center, i) => <tr key={center._id}><td>{i + 1}</td><td>{center._program} · {center.examinationCenter}</td><td>{center.examinationCenterCode}</td><td>{center.examinationCenterCapacity}</td><td>{center.totalPreferredSchools || 0}</td></tr>)}
+        {["MB","HS100"].filter(program => program === "MB" ? preferenceSettings.mbPreferenceOpen : preferenceSettings.hs100PreferenceOpen).flatMap(program => (centersByBlock[`${block.blockId}_${program}`] || []).map(center => ({...center, _program:program}))).map((center, i) => <tr key={center._id}><td>{i + 1}</td><td>{center._program} · {center.examinationCenter}</td><td>{center.examinationCenterCode}</td><td>{center.examinationCenterCapacity}</td><td>{center.totalPreferredSchools || 0}</td></tr>)}
       </tbody></table></div>
     </div>)}
 

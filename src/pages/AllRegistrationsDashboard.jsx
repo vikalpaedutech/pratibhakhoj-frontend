@@ -32,6 +32,7 @@ export default function AllRegistrationsDashboard() {
   const [deletingId, setDeletingId] = useState("");
   const [loading, setLoading] = useState(false);
   const [bulkAckLoading, setBulkAckLoading] = useState(false);
+  const [bulkAdmitLoading, setBulkAdmitLoading] = useState(false);
   const [error, setError] = useState("");
 
   const districtMap = useMemo(() => new Map(districts.map((item) => [String(item._id), item])), [districts]);
@@ -150,6 +151,34 @@ export default function AllRegistrationsDashboard() {
     } finally { setBulkAckLoading(false); }
   };
 
+
+  const bulkAdmit = async () => {
+    if (code !== "HS100" || !selected.size || bulkAdmitLoading) return;
+    setBulkAdmitLoading(true);
+    setError("");
+    try {
+      const response = await api.post(
+        "/students/bulk/admit-cards",
+        { studentIds: [...selected], examType: "HS100", allRegistrations: true },
+        { responseType: "blob", timeout: 120000 }
+      );
+      const url = URL.createObjectURL(response.data);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "HS100_L1_Admit_Cards.zip";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      let message = "Unable to download L1 admit cards.";
+      if (err.response?.data instanceof Blob) {
+        try { const payload = JSON.parse(await err.response.data.text()); message = payload.message || message; } catch {}
+      } else message = err.response?.data?.message || message;
+      setError(message);
+    } finally { setBulkAdmitLoading(false); }
+  };
+
   if (authLoading) return <div className="loading">Loading dashboard access…</div>;
 
   return (
@@ -166,6 +195,11 @@ export default function AllRegistrationsDashboard() {
               <button className="primary" onClick={bulkAck} disabled={!selected.size || !isAllowed || bulkAckLoading}>
                 {bulkAckLoading ? <><span className="button-spinner" aria-hidden="true" />Preparing slips…</> : "Download All Slip"}
               </button>
+              {code === "HS100" && (
+                <button className="secondary" onClick={bulkAdmit} disabled={!selected.size || !isAllowed || bulkAdmitLoading}>
+                  {bulkAdmitLoading ? <><span className="button-spinner" aria-hidden="true" />Preparing admit cards…</> : "Download All Admit"}
+                </button>
+              )}
             </div>
           </div>
 
@@ -231,6 +265,9 @@ export default function AllRegistrationsDashboard() {
                           </td>
                           <td>
                             <a href={`${API_BASE_URL}/students/acknowledgement/${student.slipId}`} target="_blank" rel="noreferrer">Acknowledgement</a>
+                            {code === "HS100" && (
+                              <>{" | "}<a href={`${API_BASE_URL}/public/admit-cards/download/${encodeURIComponent(student.studentSrn)}`} target="_blank" rel="noreferrer">L1 Admit Card</a></>
+                            )}
                           </td>
                           <td><input type="checkbox" checked={selected.has(String(student._id))} onChange={() => toggleOne(student._id)} /></td>
                         </tr>
