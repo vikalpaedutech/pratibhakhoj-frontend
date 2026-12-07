@@ -39,6 +39,7 @@ import AttendanceSheetDlc from "./pages/AttendanceSheetDlc";
 import AdminDownloadStudentsData from "./pages/admin/AdminDownloadStudentsData";
 import AdmitCardManagement from "./pages/admin/AdmitCardManagement";
 import AllocationReport from "./pages/admin/AllocationReport";
+import CenterAllocationDash from "./pages/admin/CenterAllocationDash";
 import PublicHs100AdmitCard from "./pages/PublicHs100AdmitCard";
 
 function Protected({ children, admin = false, schoolVisit = false, dashboardCode = "", permissionCode = "", permissionByParam = null }) {
@@ -52,7 +53,7 @@ function Protected({ children, admin = false, schoolVisit = false, dashboardCode
   if (admin && role?.code !== "ADMIN") return <Navigate to="/official" replace />;
   if (schoolVisit && !schoolVisitAccess) return <Navigate to="/official" replace />;
   if (dashboardCode && role?.code !== "ADMIN" && !dashboardAccess.includes(dashboardCode)) return <Navigate to="/official" replace />;
-  if (resolvedPermissionCode && role?.code === "DSS" && !permissions.includes(resolvedPermissionCode)) return <Navigate to="/official" replace />;
+  if (resolvedPermissionCode && role?.code !== "ADMIN" && !permissions.includes(resolvedPermissionCode)) return <Navigate to="/official" replace />;
   return children;
 }
 
@@ -103,6 +104,7 @@ export default function App() {
         <Route path="/admin/download-students-data" element={<Protected admin={true}><AdminDownloadStudentsData /></Protected>} />
         <Route path="/admin/admit-cards" element={<Protected admin={true}><AdmitCardManagement mode="cards" /></Protected>} />
         <Route path="/admin/allocation-report" element={<Protected admin={true}><AllocationReport /></Protected>} />
+        <Route path="/admin/center-allocation-dash" element={<Protected permissionCode="CENTER_ALLOCATION_DASH"><CenterAllocationDash /></Protected>} />
         <Route path="/admin/schedules" element={<Protected admin={true}><AdmitCardManagement mode="schedules" /></Protected>} />
         <Route path="/school-center-preference" element={<Protected permissionCode="SCHOOL_CENTER_PREFERENCE"><SchoolCenterPreference /></Protected>} />
         <Route path="/school-preference-dashboard" element={<Protected permissionCode="SCHOOL_PREFERENCE_DASHBOARD"><SchoolPreferenceDashboard /></Protected>} />

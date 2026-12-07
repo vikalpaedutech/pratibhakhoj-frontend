@@ -89,6 +89,7 @@ export default function SchoolCenterPreferenceForm() {
         {centers.map((center,index)=><div key={center._id} style={{border:"1px solid #e2e8f0",borderRadius:14,padding:16,background:"linear-gradient(145deg,#fff,#f8faff)"}}>
           <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"start"}}><span style={{fontSize:12,fontWeight:800,color:"#64748b"}}>CENTER {index+1}</span><span style={{fontSize:12,fontWeight:700,color:"#334155",background:"#eef2ff",padding:"4px 8px",borderRadius:20}}>Capacity: {center.examinationCenterCapacity}</span></div>
           <h3 style={{margin:"10px 0 4px",color:"#1e293b"}}>{center.examinationCenter}</h3><div style={{fontSize:13,color:"#64748b"}}>Code: {center.examinationCenterCode}</div>
+          <div style={{marginTop:8,fontSize:12,fontWeight:800,color:center.isOvershooting?"#991b1b":"#166534"}}>Preferred registrations: {Number(center.preferredStudentCount||0).toLocaleString("en-IN")} / Allowed: {Number(center.capacityWithClearance||Number(center.examinationCenterCapacity||0)+50).toLocaleString("en-IN")} {center.isOvershooting?"· OVER CAPACITY":"· WITHIN CLEARANCE"}</div>
           <div style={{display:"flex",gap:8,marginTop:16}}><button type="button" onClick={()=>startEdit(center)} disabled={busy}>Edit</button><button type="button" onClick={()=>remove(center)} disabled={busy} style={{color:"#b91c1c"}}>Remove</button></div>
         </div>)}
       </div> : <div style={{padding:18,textAlign:"center",color:"#64748b"}}>No examination centers added yet.</div>}

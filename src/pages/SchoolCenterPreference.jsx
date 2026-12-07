@@ -205,9 +205,15 @@ export default function SchoolCenterPreference() {
         <span style={{fontSize:13,fontWeight:700,color:"#475569",background:"#eaf0ff",padding:"7px 12px",borderRadius:20}}>{blocks.length} Blocks</span>
       </div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(310px,1fr))",gap:16}}>
-        {blocks.map((block,index) => <div key={block.blockId} className="scp-block-card" style={{background:"#fff",border:"1.5px solid #202020",borderRadius:18,padding:22,boxShadow:"0 8px 24px rgba(15,23,42,.05)"}}>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:16}}>
-            <div><div style={{fontSize:11,fontWeight:800,letterSpacing:".08em",color:"#64748b"}}>BLOCK {String(index+1).padStart(2,"0")}</div><h3 style={{margin:"4px 0 0",fontSize:20,fontWeight:800,color:"#1e293b"}}>{block.blockName}</h3></div>
+        {blocks.map((block,index) => {
+          const mbCenters = centersByBlock[`${block.blockId}_MB`] || [];
+          const hsCenters = centersByBlock[`${block.blockId}_HS100`] || [];
+          const blockOvershooting = [...mbCenters, ...hsCenters].some(center => center.isOvershooting);
+          return <div key={block.blockId} className="scp-block-card" style={{background:blockOvershooting?"#fee2e2":"#dcfce7",border:`2px solid ${blockOvershooting?"#dc2626":"#16a34a"}`,borderRadius:18,padding:22,boxShadow:"0 8px 24px rgba(15,23,42,.05)"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:8}}>
+            <div><div style={{fontSize:11,fontWeight:800,letterSpacing:".08em",color:"#64748b"}}>BLOCK {String(index+1).padStart(2,"0")}</div><h3 style={{margin:"4px 0 0",fontSize:20,fontWeight:800,color:"#1e293b"}}>{block.blockName}</h3>
+              <div style={{display:"flex",gap:12,flexWrap:"wrap",marginTop:7,fontSize:12,fontWeight:800,color:"#334155"}}><span>MB Reg: {Number(block.registrationCountMB||0).toLocaleString("en-IN")}</span><span>HS100 Reg: {Number(block.registrationCountHS100||0).toLocaleString("en-IN")}</span></div>
+            </div>
             <span style={{fontSize:11,fontWeight:800,padding:"6px 9px",borderRadius:20,background:block.isSubmitted?"#dcfce7":"#fff7ed",color:block.isSubmitted?"#166534":"#9a3412"}}>{block.isSubmitted?"SAVED":"PENDING"}</span>
           </div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:12}}>
@@ -228,7 +234,7 @@ export default function SchoolCenterPreference() {
               <button type="button" onClick={()=>navigate(`/school-center-preference/blocks/${block.blockId}/schools?program=${program}`,{state:{districtId,blockName:block.blockName,program,returnTo:`/school-center-preference?districtId=${districtId}`}})} disabled={!block.isSubmitted||required<=0||list.length<required||busy} style={{width:"100%",marginTop:8,minHeight:44,borderRadius:10,fontWeight:800}}>Add School Preference – {list.length}/{required} {label}</button>
             </div>;
           })}
-        </div>)}
+        </div>})}
       </div>
     </div>}
 

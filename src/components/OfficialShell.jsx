@@ -54,6 +54,9 @@ export default function OfficialShell({ children }) {
     ...(role?.code === "ADMIN" || permissions.includes("SCHOOL_PREFERENCE_DASHBOARD")
       ? [["School Preference Dash", "/school-preference-dashboard"]]
       : []),
+    ...(role?.code === "ADMIN" || permissions.includes("CENTER_ALLOCATION_DASH")
+      ? [["Center Allocation Dash", "/admin/center-allocation-dash"]]
+      : []),
   ];
 
   const closeOnMobile = () => setSidebarOpen(false);

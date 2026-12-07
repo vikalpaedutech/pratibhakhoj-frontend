@@ -69,11 +69,35 @@ export default function AdmitCardManagement({ mode = "all" }) {
     try {
       const r = await api.post("/admin/admit-cards/generate", generation);
       const result = unwrap(r) || {};
-      setMessage(`Generation complete. Created: ${result.created || 0}, skipped: ${result.skipped || 0}, verified students checked: ${result.totalVerifiedStudents || 0}.`);
+      setMessage(`Generation complete. Created: ${result.created || 0}, reassigned/updated: ${result.updated || 0}, skipped: ${result.skipped || 0}, verified students checked: ${result.totalVerifiedStudents || 0}.`);
       await loadCards(filters);
     } catch (e) { setError(e.response?.data?.message || "Unable to generate admit cards"); }
     finally { setBusy(false); }
   };
+  const exportExcel = async () => {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const params = {};
+      if (filters.examType !== "ALL") params.examType = filters.examType;
+      if (filters.districtId !== "ALL") params.districtId = filters.districtId;
+      if (filters.blockId !== "ALL") params.blockId = filters.blockId;
+      if (filters.schoolId !== "ALL") params.schoolId = filters.schoolId;
+      const response = await api.get("/admin/admit-cards/export", { params, responseType: "blob" });
+      const blob = new Blob([response.data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "generated-admit-cards-report.xlsx";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      setMessage("Generated admit-card Excel report downloaded.");
+    } catch (e) {
+      setError(e.response?.data?.message || "Unable to export admit-card report");
+    } finally { setBusy(false); }
+  };
+
   const removeSchedule = async (id) => {
     if (!window.confirm("Delete this examination schedule?")) return;
     try { await api.delete(`/admin/admit-cards/schedules/${id}`); await load(); }
@@ -112,7 +136,7 @@ export default function AdmitCardManagement({ mode = "all" }) {
       </tbody></table></div>
     </form>}
     {cardsSection && <>
-      <div className="panel"><h3>Generate Admit Cards</h3><p>Only verified students are considered. Student's own registered district and block are saved in the admit-card record; center allocation uses the existing school-center preference.</p>
+      <div className="panel"><h3>Generate Admit Cards</h3><p>Only verified students are considered. Student's own registered district and block are saved in the admit-card record; center allocation follows the Revised Allocation rules, including preferred-school priority, +50 center clearance, and same-block overflow balancing.</p>
         <div className="form-grid">
           <label className="field"><span>Examination Level</span><select value={generation.examinationLevel} onChange={e=>setGeneration({...generation,examinationLevel:e.target.value})}><option value="L1">L1</option><option value="L2">L2</option><option value="L3">L3</option></select></label>
           <label className="field"><span>Exam Type</span><select value={generation.examType} onChange={e=>setGeneration({...generation,examType:e.target.value})}><option>MB</option><option>HS100</option></select></label>
@@ -127,7 +151,7 @@ export default function AdmitCardManagement({ mode = "all" }) {
           <label className="field"><span>Filter School</span><select value={filters.schoolId} disabled={filters.districtId==="ALL"} onChange={e=>setFilters({...filters,schoolId:e.target.value})}><option value="ALL">All Schools</option>{schools.map(sc=><option key={sc._id} value={sc._id}>{sc.schoolName}</option>)}</select></label>
           <label className="field"><span>Exam Type</span><select value={filters.examType} onChange={e=>setFilters({...filters,examType:e.target.value})}><option value="ALL">All Exam Types</option><option value="MB">MB</option><option value="HS100">HS100</option></select></label>
         </div>
-        <div style={{display:"flex",gap:10,alignItems:"center",marginBottom:12,flexWrap:"wrap"}}><button type="button" className="secondary" disabled={!selected.length} onClick={bulkDelete}>Delete Selected ({selected.length})</button><button type="button" className="secondary" onClick={()=>loadCards(filters)}>Refresh</button></div>
+        <div style={{display:"flex",gap:10,alignItems:"center",marginBottom:12,flexWrap:"wrap"}}><button type="button" className="secondary" disabled={!selected.length} onClick={bulkDelete}>Delete Selected ({selected.length})</button><button type="button" className="secondary" disabled={busy || !cards.length} onClick={exportExcel}>Export Excel</button><button type="button" className="secondary" onClick={()=>loadCards(filters)}>Refresh</button></div>
         <div className="table-wrap"><table><thead><tr><th><input type="checkbox" aria-label="Select all" checked={allSelected} onChange={e=>setSelected(e.target.checked ? cards.map(c=>c._id) : [])}/></th><th>Roll Number</th><th>Student</th><th>SRN</th><th>School</th><th>Exam</th><th>District</th><th>Block</th><th>Center</th><th>Exam Date</th><th>Downloaded</th><th>Action</th></tr></thead><tbody>
           {cards.map(c=><tr key={c._id}><td><input type="checkbox" checked={selected.includes(c._id)} onChange={e=>setSelected(prev=>e.target.checked?[...prev,c._id]:prev.filter(id=>id!==c._id))}/></td><td>{c.l1RollNumber}</td><td>{c.studentId?.name || "-"}</td><td>{c.studentId?.studentSrn || "-"}</td><td>{c.studentId?.schoolName || "-"}</td><td>{c.examType}</td><td>{c.L1ExaminationDistrict?.districtName || "-"}</td><td>{c.L1ExaminationBlock?.blockName || "-"}</td><td>{c.L1ExaminationCenter?.examinationCenter || "-"}</td><td>{c.L1ExaminationDate ? new Date(c.L1ExaminationDate).toLocaleDateString("en-IN") : "-"}</td><td>{c.L1AdmitCardDownloaded ? "Yes" : "No"}</td><td><button type="button" className="secondary" onClick={()=>removeCard(c._id)}>Delete</button></td></tr>)}
           {!cards.length && <tr><td colSpan="12">No admit cards generated yet.</td></tr>}

@@ -56,10 +56,16 @@ export default function AllocationReport() {
       ExaminationCenterBlock: row.examinationCenterBlock || "",
       ExamType: row.examType || examType,
     }));
+    const excelAllocationData = (report.excelAllocationRows || []).map(row => ({ ...row }));
 
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(allocationData), "Allocation Report");
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(schoolData), "School Center Mapping");
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.json_to_sheet(excelAllocationData),
+      "Revised Allocation"
+    );
     XLSX.writeFile(workbook, `Allocation_Report_${examType}.xlsx`);
   };
 
