@@ -86,7 +86,7 @@ export default function App() {
         <Route path="/official/registrations/:examType" element={<Protected permissionCode="OFFICIAL_REGISTRATION_MANAGEMENT"><AllRegistrationsDashboard /></Protected>} />
         <Route path="/official/registrations/:examType/edit/:id" element={<Protected permissionCode="OFFICIAL_REGISTRATION_MANAGEMENT"><StudentRegister officialMode allRegistrationsMode editMode /></Protected>} />
         <Route path="/official/students" element={<Protected><StudentList /></Protected>} />
-        <Route path="/official/bulk" element={<Protected permissionCode="OFFICIAL_BULK_REGISTRATION"><BulkStudentUpload /></Protected>} />
+        <Route path="/official/bulk" element={<Protected><BulkStudentUpload /></Protected>} />
         <Route path="/official/school-visits" element={<Protected schoolVisit permissionCode="OFFICIAL_SCHOOL_VISIT"><SchoolVisit /></Protected>} />
         <Route path="/official/school-visits/:id" element={<Protected schoolVisit permissionCode="OFFICIAL_SCHOOL_VISIT"><SchoolVisit /></Protected>} />
         <Route path="/official/dashboards/registrations-by-users" element={<Protected dashboardCode="REGISTRATIONS_BY_USERS" permissionCode="OFFICIAL_REPORT_DASHBOARDS"><RegistrationsByUsers /></Protected>} />

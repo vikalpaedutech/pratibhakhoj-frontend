@@ -17,12 +17,14 @@ export default function OfficialDashboard() {
   const [data, setData] = useState(null);
   const [verificationSummary, setVerificationSummary] = useState(null);
   const [error, setError] = useState("");
+  const [admitCardLive, setAdmitCardLive] = useState({ MB: false, HS100: false });
 
   const hasVerificationAccess = verificationAccess.length > 0;
 
   useEffect(() => {
     if (!hasHomeAccess) return undefined;
     let active = true;
+    api.get("/exam-controller/public").then((response) => { const settings = unwrap(response) || {}; setAdmitCardLive({ MB: settings.admitCardControls?.MB?.enabled === true, HS100: settings.admitCardControls?.HS100?.enabled === true }); }).catch(() => {});
     api.get("/students/dashboard")
       .then((response) => {
         if (active) setData(unwrap(response));
@@ -75,6 +77,7 @@ export default function OfficialDashboard() {
               <span>{EXAMS[type].name} (2027-29)</span>
               <strong>{counts[type]}</strong>
               <small>Registration Count · Class {EXAMS[type].classOfStudent}</small><strong className="official-level-card-label">{EXAMS[type].name} Dashboard</strong>
+              {admitCardLive[type] && <strong className="official-level-card-label">{type === "MB" ? "Admit Card for Mission Buniyaad" : "Admit Card for Haryana Super 100"} · <a href={type === "HS100" ? "/hs100-l1-admitcard" : "/registration-status?examType=MB"} onClick={(event) => event.stopPropagation()}>Click Here for Admit Card</a></strong>}
             </Link>
           ))}
         </div>

@@ -20,12 +20,24 @@ export default function Landing() {
             </div>
           ) : <Link to="/register/MB" className="registration-option"><span className="option-number">01</span><strong>Registration for Mission Buniyaad</strong><small><span className="class-highlight">Class 8</span> (कक्षा 8 के विद्यार्थी)</small><em>Click here for registration →</em></Link>}
           {settings.registrationControls?.HS100?.enabled === false ? (
-            <div className="registration-option registration-option-closed">
-              <span className="class-highlight">{settings.registrationControls.HS100.message}</span>
-              <Link className="registration-status-link" to="/registration-status?examType=HS100">Check Your Registration Status/Download Acknowledgement Slip</Link>
-            </div>
+            settings.admitCardControls?.HS100?.enabled === true ? null : (
+              <div className="registration-option registration-option-closed">
+                <span className="class-highlight">{settings.registrationControls.HS100.message}</span>
+                <Link className="registration-status-link" to="/registration-status?examType=HS100">Check Your Registration Status/Download Acknowledgement Slip</Link>
+              </div>
+            )
           ) : <Link to="/register/HS100" className="registration-option"><span className="option-number">02</span><strong>Registration for Haryana Super 100</strong><small><span className="class-highlight">Class 10</span> (कक्षा 10 के विद्यार्थी)</small><em>Click here for registration →</em></Link>}
         </section>}
+
+        {settings.admitCardControls?.HS100?.enabled === true && (
+          <section className="registration-options landing-admit-card-options">
+            <div className="registration-option admit-card-option">
+              <strong>Admit Card for Haryana Super 100</strong>
+              <small><span className="class-highlight">Class 10</span> (कक्षा 10 के विद्यार्थी)</small>
+              <Link to="/hs100-l1-admitcard" className="admit-card-link">Click Here for Admit Card →</Link>
+            </div>
+          </section>
+        )}
 
         {settings.examActive !== false && <section className="official-entry landing-official">
           <Link to="/official/login">→ Officials Login - (Bulk Registrations)</Link>

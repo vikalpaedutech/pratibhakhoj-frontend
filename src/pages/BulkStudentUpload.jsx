@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "../context/AuthContext";
 import OfficialShell from "../components/OfficialShell";
 import { api, unwrap } from "../api/client";
 import SearchableSelect from "../components/SearchableSelect";
@@ -30,6 +31,8 @@ function filterRegionItems(items, access, level, parentId = "") {
 }
 
 export default function BulkStudentUpload() {
+  const { role } = useAuth();
+  const isAdmin = role?.code === "ADMIN";
   const [examType, setExamType] = useState("");
   const [districts, setDistricts] = useState([]);
   const [blocks, setBlocks] = useState([]);
@@ -88,6 +91,7 @@ export default function BulkStudentUpload() {
   };
 
   const download = async () => {
+    if (examType === "HS100" && !isAdmin) { setExamWarningOpen(true); return; }
     setErr("");
     setMsg("");
     setCountTouched(true);
@@ -150,6 +154,7 @@ export default function BulkStudentUpload() {
 
   const upload = async () => {
     setErr("");
+    if (examType === "HS100" && !isAdmin) { setExamWarningOpen(true); return; }
     if (!examType) {
       setExamWarningOpen(true);
       return;
@@ -189,7 +194,7 @@ export default function BulkStudentUpload() {
           <div className="form-grid">
             <label className="field">
               <span>Examination *</span>
-              <SearchableSelect value={examType} onChange={(e) => setExamType(e.target.value)}>
+              <SearchableSelect value={examType} onChange={(e) => { const selected = e.target.value; setExamType(selected); if (selected === "HS100" && !isAdmin) setExamWarningOpen(true); }}>
                 <option value="">Please select examination</option>
                 <option value="MB">Mission Buniyaad · Class 8</option>
                 <option value="HS100">Haryana Super 100 · Class 10</option>
@@ -225,9 +230,9 @@ export default function BulkStudentUpload() {
           <p className="bulk-note">If school is not in dropdown then contact on helpline number (8595287276, 7428191687, 9310896010).</p>
 
           <div className="bulk-actions">
-            <button className="secondary" onClick={download} disabled={!examType || !(form.districtId && form.blockId && form.schoolId)}>Download Template</button>
-            <label className="file-picker">{file ? file.name : "Upload Template"}<input type="file" accept=".xlsx,.xls" onChange={(e) => setFile(e.target.files?.[0] || null)} /></label>
-            <button className={`primary${!examType ? " is-disabled" : ""}`} onClick={upload} disabled={loading} aria-disabled={!examType || loading}>{loading ? "Submitting…" : "Submit"}</button>
+            <button className="secondary" onClick={download} disabled={!examType || (examType === "HS100" && !isAdmin) || !(form.districtId && form.blockId && form.schoolId)}>Download Template</button>
+            <label className="file-picker">{file ? file.name : "Upload Template"}<input type="file" accept=".xlsx,.xls" disabled={examType === "HS100" && !isAdmin} onChange={(e) => setFile(e.target.files?.[0] || null)} /></label>
+            <button className={`primary${!examType ? " is-disabled" : ""}`} onClick={upload} disabled={loading || (examType === "HS100" && !isAdmin)} aria-disabled={!examType || (examType === "HS100" && !isAdmin) || loading}>{loading ? "Submitting…" : "Submit"}</button>
           </div>
 
           <div className="bulk-note">
@@ -237,8 +242,8 @@ export default function BulkStudentUpload() {
           {examWarningOpen && (
             <div className="modal-backdrop" role="presentation" onClick={() => setExamWarningOpen(false)}>
               <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="bulk-exam-warning-title" onClick={(e) => e.stopPropagation()}>
-                <h3 id="bulk-exam-warning-title">Examination Required</h3>
-                <p>Please select examination before submitting the bulk upload.</p>
+                <h3 id="bulk-exam-warning-title">{examType === "HS100" ? "Registration Closed" : "Examination Required"}</h3>
+                <p>{examType === "HS100" ? "Haryana Super 100 bulk registration is closed. You cannot download its template or upload registrations. Mission Buniyaad bulk registration is still available." : "Please select examination before submitting the bulk upload."}</p>
                 <div className="modal-actions">
                   <button type="button" className="primary" onClick={() => setExamWarningOpen(false)}>OK</button>
                 </div>

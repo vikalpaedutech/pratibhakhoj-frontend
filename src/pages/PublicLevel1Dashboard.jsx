@@ -217,8 +217,8 @@ function DistrictBlockDashboard({ examType, exam, authenticated = false }) {
           <span className={`district-chevron ${isOpen?"open":""}`}>⌄</span>
         </button>
         {isOpen&&<div className="district-accordion-body"><table className="public-dashboard-table">
-          <thead><tr><th>#</th><th>Block Name</th><th>Count</th></tr></thead><tbody>
-            {district.blocks.map((block,i)=><tr key={block._id}><td>{i+1}</td><td>{block.blockName}</td><td>{block.count}</td></tr>)}
+          <thead><tr><th>#</th><th>Block Name</th><th>Count</th><th>Admit Card Downloads</th></tr></thead><tbody>
+            {district.blocks.map((block,i)=><tr key={block._id}><td>{i+1}</td><td>{block.blockName}</td><td>{block.count}</td><td>{block.admitCardDownloads || 0}</td></tr>)}
             {!district.blocks.length&&<tr><td colSpan="3" className="empty-row">No blocks available.</td></tr>}
           </tbody></table></div>}
       </div>;
@@ -305,8 +305,8 @@ function BlockSchoolDashboard({ examType, exam, authenticated = false }) {
           <span className={`district-chevron ${isOpen?"open":""}`}>⌄</span>
         </button>
         {isOpen&&<div className="district-accordion-body"><table className="public-dashboard-table">
-          <thead><tr><th>#</th><th>School Name</th><th>School Type</th><th>Count</th></tr></thead><tbody>
-            {block.schools.map((school,i)=><tr key={school._id}><td>{i+1}</td><td>{school.schoolName}</td><td>{school.schoolType||"-"}</td><td>{school.count}</td></tr>)}
+          <thead><tr><th>#</th><th>School Name</th><th>School Type</th><th>Count</th><th>Admit Card Downloads</th></tr></thead><tbody>
+            {block.schools.map((school,i)=><tr key={school._id}><td>{i+1}</td><td>{school.schoolName}</td><td>{school.schoolType||"-"}</td><td>{school.count}</td><td>{school.admitCardDownloads || 0}</td></tr>)}
             {!block.schools.length&&<tr><td colSpan="4" className="empty-row">No school registrations.</td></tr>}
           </tbody></table></div>}
       </div>;
@@ -387,15 +387,15 @@ function SchoolDashboard({ examType, exam, authenticated = false }) {
           </div>
           <div className="public-table-card">
             <table className="public-dashboard-table public-student-table">
-              <thead><tr><th>#</th><th>SRN</th><th>Name</th><th>Father</th><th>District</th><th>Block</th><th>School</th><th>Student Image</th></tr></thead>
+              <thead><tr><th>#</th><th>SRN</th><th>Name</th><th>Father</th><th>District</th><th>Block</th><th>School</th><th>Admit Card</th><th>Student Image</th></tr></thead>
               <tbody>
                 {students.map((student, index) => (
                   <tr key={student._id}>
-                    <td>{index + 1}</td><td>{student.studentSrn}</td><td>{student.name}</td><td>{student.fatherName}</td><td>{student.districtName}</td><td>{student.blockName}</td><td>{student.schoolName}</td>
+                    <td>{index + 1}</td><td>{student.studentSrn}</td><td>{student.name}</td><td>{student.fatherName}</td><td>{student.districtName}</td><td>{student.blockName}</td><td>{student.schoolName}</td><td>{student.admitCardDownloaded ? "Downloaded" : "Not Downloaded"}</td>
                     <td>{student.studentImage ? <button className="image-preview-button" onClick={() => setImage(student.studentImage)}><img src={student.studentImage} alt={student.name} /></button> : <span>-</span>}</td>
                   </tr>
                 ))}
-                {!students.length && <tr><td colSpan="8" className="empty-row">No registered students found for this school.</td></tr>}
+                {!students.length && <tr><td colSpan="9" className="empty-row">No registered students found for this school.</td></tr>}
               </tbody>
             </table>
           </div>

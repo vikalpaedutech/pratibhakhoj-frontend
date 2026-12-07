@@ -6,6 +6,7 @@ export default function ExamController() {
   const [examActive, setExamActive] = useState(true);
   const [landingMessage, setLandingMessage] = useState("Registrations coming soon");
   const [helplines, setHelplines] = useState([]);
+  const [admitCardControls, setAdmitCardControls] = useState({ MB: { enabled: false }, HS100: { enabled: false } });
   const [registrationControls, setRegistrationControls] = useState({ MB: { enabled: true, message: "" }, HS100: { enabled: true, message: "" } });
   const [closureModal, setClosureModal] = useState({ open: false, code: "", message: "" });
   const [loading, setLoading] = useState(true);
@@ -21,6 +22,7 @@ export default function ExamController() {
       const data = unwrap(response) || {};
       setExamActive(data.examActive !== false);
       setLandingMessage(data.landingMessage || "Registrations coming soon");
+      setAdmitCardControls({ MB: { enabled: data.admitCardControls?.MB?.enabled === true }, HS100: { enabled: data.admitCardControls?.HS100?.enabled === true } });
       setRegistrationControls({
         MB: { enabled: data.registrationControls?.MB?.enabled !== false, message: data.registrationControls?.MB?.message || "" },
         HS100: { enabled: data.registrationControls?.HS100?.enabled !== false, message: data.registrationControls?.HS100?.message || "" },
@@ -75,7 +77,7 @@ export default function ExamController() {
   const save = async (event) => {
     event.preventDefault(); setSaving(true); setError(""); setSuccess("");
     try {
-      await api.put("/exam-controller/admin", { examActive, landingMessage, registrationControls, helplines: helplines.map(({ label, number, order }) => ({ label, number, order })) });
+      await api.put("/exam-controller/admin", { examActive, landingMessage, registrationControls, admitCardControls, helplines: helplines.map(({ label, number, order }) => ({ label, number, order })) });
       setSuccess("Exam Controller settings saved successfully.");
       await load();
     } catch (e) { setError(e.response?.data?.message || "Unable to save settings."); }
@@ -98,6 +100,20 @@ export default function ExamController() {
             {!control.enabled && <div className="field"><span>Displayed closure message</span><p>{control.message}</p><button type="button" className="secondary" onClick={() => setClosureModal({ open: true, code, message: control.message })}>Edit message</button></div>}
           </div>;
         })}
+      </section>
+      <section className="form-section">
+        <h2>Admit Card Availability — Level 1</h2>
+        <p>Turn on the public admit-card link independently. This does not reopen registration.</p>
+        {["MB", "HS100"].map((code) => <label className="exam-toggle-field" key={code}>
+          <input type="checkbox" checked={admitCardControls[code]?.enabled === true} onChange={async (e) => {
+            const next = { ...admitCardControls, [code]: { enabled: e.target.checked } };
+            setAdmitCardControls(next); setError(""); setSuccess("");
+            try { await api.put("/exam-controller/admin", { admitCardControls: { [code]: next[code] } }); setSuccess(`${code} L1 admit-card availability saved.`); }
+            catch (err) { setAdmitCardControls((old) => ({ ...old, [code]: { enabled: !e.target.checked } })); setError(err.response?.data?.message || "Unable to save admit-card availability."); }
+          }} />
+          <span className="exam-toggle-track" aria-hidden="true" />
+          <span><strong>{code === "MB" ? "MB Admit Card Live L1" : "HS100 Admit Card Live L1"}</strong><small>{admitCardControls[code]?.enabled ? "Admit-card link is live." : "Off by default; link is hidden."}</small></span>
+        </label>)}
       </section>
       <section className="form-section">
         <h2>Exam Active Status</h2>

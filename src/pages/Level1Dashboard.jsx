@@ -35,6 +35,7 @@ export default function Level1Dashboard() {
   const [loading, setLoading] = useState(false);
   const [bulkAckLoading, setBulkAckLoading] = useState(false);
   const [error, setError] = useState("");
+  const [admitCardLive, setAdmitCardLive] = useState(false);
 
   const visibleDistricts = useMemo(() => allowed(districts, access, "district"), [districts, access]);
   const visibleBlocks = useMemo(() => allowed(blocks, access, "block"), [blocks, access]);
@@ -59,6 +60,8 @@ export default function Level1Dashboard() {
       setLoading(false);
     }
   };
+
+  useEffect(() => { api.get("/exam-controller/public").then((r) => setAdmitCardLive(unwrap(r)?.admitCardControls?.[examType]?.enabled === true)).catch(() => setAdmitCardLive(false)); }, [examType]);
 
   useEffect(() => {
     Promise.all([
@@ -159,7 +162,7 @@ export default function Level1Dashboard() {
                   return <tr key={student._id}>
                     <td>{(pagination.page - 1) * pagination.limit + index + 1}</td><td>{student.studentSrn}</td><td>{student.name}</td><td>{student.fatherName}</td><td>{district}</td><td>{block}</td><td>{school}</td>
                     <td><Link to={`/official/register/${examType}/edit/${student.studentSrn}`}>Edit</Link></td>
-                    <td><a href={`${API_BASE_URL}/students/acknowledgement/${student.slipId}`} target="_blank" rel="noreferrer">Acknowledgement</a></td>
+                    <td>{admitCardLive ? (examType === "HS100" ? <a href={`/hs100-l1-admitcard?srn=${encodeURIComponent(student.studentSrn)}`} target="_blank" rel="noreferrer">L1 Admit Card</a> : <span>L1 Admit Card</span>) : <a href={`${API_BASE_URL}/students/acknowledgement/${student.slipId}`} target="_blank" rel="noreferrer">Acknowledgement</a>}</td>
                     <td><input type="checkbox" checked={selected.has(String(student._id))} onChange={() => toggleOne(student._id)} /></td>
                   </tr>;
                 })}
