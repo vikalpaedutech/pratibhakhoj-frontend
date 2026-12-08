@@ -17,8 +17,8 @@ export default function AllRegistrationsDashboard() {
   const code = String(examType).toUpperCase();
   const exam = EXAMS[code] || EXAMS.MB;
   const requiredAccess = allRegistrationCodeFor(code);
-  const { role, dashboardAccess = [], loading: authLoading } = useAuth();
-  const isAllowed = role?.code === "ADMIN" || dashboardAccess.includes(requiredAccess);
+  const { role, dashboardAccess = [], permissions = [], loading: authLoading } = useAuth();
+  const isAllowed = role?.code === "ADMIN" || dashboardAccess.includes(requiredAccess) || permissions.includes(requiredAccess) || permissions.includes("OFFICIAL_REGISTRATION_MANAGEMENT");
 
   const [students, setStudents] = useState([]);
   const [districts, setDistricts] = useState([]);

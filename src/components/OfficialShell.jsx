@@ -19,14 +19,12 @@ export default function OfficialShell({ children }) {
   const accessibleAllRegistrations = role?.code === "ADMIN"
     ? ALL_REGISTRATION_DASHBOARDS
     : ALL_REGISTRATION_DASHBOARDS.filter((item) =>
-        dashboardAccess.includes(item.code) && hasNavPermission("OFFICIAL_REGISTRATION_MANAGEMENT")
+        dashboardAccess.includes(item.code) || permissions.includes(item.code) || permissions.includes("OFFICIAL_REGISTRATION_MANAGEMENT")
       );
 
   const accessibleReportDashboards = role?.code === "ADMIN"
     ? REPORT_DASHBOARDS
-    : REPORT_DASHBOARDS.filter((item) =>
-        dashboardAccess.includes(item.code) && hasNavPermission("OFFICIAL_REPORT_DASHBOARDS")
-      );
+    : REPORT_DASHBOARDS.filter((item) => dashboardAccess.includes(item.code));
 
   const nav = [
     ...(hasNavPermission("OFFICIAL_HOME") ? [["Dashboard", "/official"]] : []),

@@ -53,6 +53,7 @@ export default function AdminShell({ children }) {
         ["Center Allocation Dash", "/admin/center-allocation-dash"],
         ["Examination Schedules", "/admin/schedules"],
         ["Download Students Data", "/admin/download-students-data"],
+        ["Update Students", "/admin/update-students"],
         ["School Center Preference", "/school-center-preference"],
         ["School Preference Dash", "/school-preference-dashboard"],
         ["Exam Controller", "/admin/exam-controller"],

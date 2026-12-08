@@ -57,6 +57,14 @@ export default function AllocationReport() {
       ExamType: row.examType || examType,
     }));
     const excelAllocationData = (report.excelAllocationRows || []).map(row => ({ ...row }));
+    const revisedAllocationData = (report.revisedAllocationRows || []).map(row => ({
+      District: row.district || "",
+      Block: row.block || "",
+      "Examination Center": row.examinationCenter || "",
+      "Exam Type": row.examType || examType,
+      Capacity: Number(row.capacity || 0),
+      "Students Allocation": Number(row.studentsAllocation || 0),
+    }));
 
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(allocationData), "Allocation Report");
@@ -65,6 +73,11 @@ export default function AllocationReport() {
       workbook,
       XLSX.utils.json_to_sheet(excelAllocationData),
       "Revised Allocation"
+    );
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.json_to_sheet(revisedAllocationData),
+      "Allocation Report Revised"
     );
     XLSX.writeFile(workbook, `Allocation_Report_${examType}.xlsx`);
   };
