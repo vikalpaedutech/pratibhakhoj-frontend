@@ -15,10 +15,12 @@ export default function PublicHs100AdmitCard({ downloadPage = false }) {
   const lookup = async (value) => {
     setBusy(true);
     setError("");
+    setDetails(null);
     try {
       const response = await api.post("/public/admit-cards/lookup", { srn: value }, { skipAuth: true });
-      setDetails(unwrap(response));
-      if (!downloadPage) navigate(`/hs100-l1-admitcard-download?srn=${encodeURIComponent(value)}`);
+      const result = unwrap(response);
+      setDetails(result);
+      if (!downloadPage && !result?.notLive) navigate(`/hs100-l1-admitcard-download?srn=${encodeURIComponent(value)}`);
     } catch (e) {
       setError(e.response?.data?.message || "Unable to find your admit card.");
     } finally {
@@ -43,7 +45,8 @@ export default function PublicHs100AdmitCard({ downloadPage = false }) {
     <div className="panel" style={{ maxWidth: 1000, margin: "28px auto", padding: 24 }}>
       <h2 style={{ textAlign: "center", color: "#26356f" }}>Your Haryana Super 100 L1 Admit Card</h2>
       {error && <div className="error">{error}</div>}
-      {details && <>
+      {details?.notLive && <div className="success-message" style={{marginTop:16,textAlign:"center",fontWeight:700}}>MB admit card will be live soon.</div>}
+      {details && !details.notLive && <>
         <div className="form-grid" style={{ margin: "20px 0" }}>
           <div><strong>Student Name</strong><div>{details.name}</div></div>
           <div><strong>Father's Name</strong><div>{details.fatherName}</div></div>
@@ -93,6 +96,7 @@ export default function PublicHs100AdmitCard({ downloadPage = false }) {
           />
         </label>
         {error && <div className="error">{error}</div>}
+        {details?.notLive && <div className="success-message" style={{marginTop:12,textAlign:"center",fontWeight:700}}>MB admit card will be live soon.</div>}
         <button className="primary" type="submit" disabled={busy || srn.length !== 10} style={{ width: "100%", marginTop: 12 }}>
           {busy ? "Please wait…" : "Submit"}
         </button>

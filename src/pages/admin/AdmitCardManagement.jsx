@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import AdminShell from "../../components/AdminShell";
 import { api, unwrap } from "../../api/client";
 
-const EMPTY_SCHEDULE = { examinationLevel: "L1", examType: "MB", examDate: "", districtId: "" };
+const EMPTY_SCHEDULE = { examinationLevel: "L1", examType: "MB", examDate: "", districtId: "", reportingTime: "", examTime: "" };
 
 export default function AdmitCardManagement({ mode = "all" }) {
   const [districts, setDistricts] = useState([]);
@@ -19,6 +19,8 @@ export default function AdmitCardManagement({ mode = "all" }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [generationProgress, setGenerationProgress] = useState(null);
+  const [failureReportJobId, setFailureReportJobId] = useState("");
 
   const load = async () => {
     const [d, s] = await Promise.all([api.get("/regions/districts"), api.get("/admin/admit-cards/schedules")]);
@@ -65,14 +67,59 @@ export default function AdmitCardManagement({ mode = "all" }) {
     finally { setBusy(false); }
   };
   const generate = async () => {
-    setBusy(true); setError(""); setMessage("");
+    setBusy(true); setError(""); setMessage(""); setGenerationProgress(null); setFailureReportJobId("");
+    const progressJobId = (globalThis.crypto?.randomUUID?.() || `generation-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    setFailureReportJobId(progressJobId);
+    let polling = true;
+    const pollProgress = async () => {
+      while (polling) {
+        try {
+          const response = await api.get(`/admin/admit-cards/generate-progress/${progressJobId}`);
+          const progress = unwrap(response);
+          if (progress) setGenerationProgress(progress);
+          if (progress?.status === "completed" || progress?.status === "failed") return progress;
+        } catch (_error) {
+          // The background job may not be visible until its first DB operation completes.
+        }
+        await new Promise(resolve => setTimeout(resolve, 900));
+      }
+      return null;
+    };
+    const progressPromise = pollProgress();
     try {
-      const r = await api.post("/admin/admit-cards/generate", generation);
-      const result = unwrap(r) || {};
-      setMessage(`Generation complete. Created: ${result.created || 0}, reassigned/updated: ${result.updated || 0}, skipped: ${result.skipped || 0}, verified students checked: ${result.totalVerifiedStudents || 0}.`);
+      await api.post("/admin/admit-cards/generate", { ...generation, progressJobId });
+      setMessage("Admit card generation started. Live progress will update below.");
+      const finalProgress = await progressPromise;
+      if (finalProgress?.status === "failed") {
+        setError(finalProgress.error || "Admit card generation failed.");
+      } else if (finalProgress?.status === "completed") {
+        setMessage(`Generation complete. Total registrations: ${finalProgress.totalRegistrations || 0}, created: ${finalProgress.created || 0}, reassigned/updated: ${finalProgress.updated || 0}, skipped: ${finalProgress.skipped || 0}, failed: ${finalProgress.failed || 0}.`);
+      }
       await loadCards(filters);
-    } catch (e) { setError(e.response?.data?.message || "Unable to generate admit cards"); }
-    finally { setBusy(false); }
+    } catch (e) {
+      polling = false;
+      setError(e.response?.data?.message || "Unable to start admit card generation");
+    } finally {
+      polling = false;
+      setBusy(false);
+    }
+  };
+  const downloadGenerationFailures = async () => {
+    if (!failureReportJobId) return;
+    try {
+      const response = await api.get(`/admin/admit-cards/generate-failures/${failureReportJobId}`, { responseType: "blob" });
+      const blob = new Blob([response.data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "admit-card-generation-failures.xlsx";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(e.response?.data?.message || "Unable to download failed-entry report");
+    }
   };
   const exportExcel = async () => {
     setBusy(true); setError(""); setMessage("");
@@ -128,21 +175,45 @@ export default function AdmitCardManagement({ mode = "all" }) {
         <label className="field"><span>Examination Level *</span><select value={schedule.examinationLevel} onChange={e=>setSchedule({...schedule,examinationLevel:e.target.value})}><option value="L1">L1</option><option value="L2">L2</option><option value="L3">L3</option></select></label>
         <label className="field"><span>Exam Type *</span><select value={schedule.examType} onChange={e=>setSchedule({...schedule,examType:e.target.value})}><option>MB</option><option>HS100</option></select></label>
         <label className="field"><span>Exam Date *</span><input type="date" required value={schedule.examDate} onChange={e=>setSchedule({...schedule,examDate:e.target.value})}/></label>
-        <label className="field"><span>District *</span><select required value={schedule.districtId} onChange={e=>setSchedule({...schedule,districtId:e.target.value})}><option value="">Select District</option>{districts.map(d=><option key={d._id} value={d._id}>{d.districtName}</option>)}</select></label>
+        <label className="field"><span>District *</span><select required value={schedule.districtId} onChange={e=>setSchedule({...schedule,districtId:e.target.value})}><option value="">Select District</option><option value="ALL" disabled={!!editingScheduleId}>Select All Districts</option>{districts.map(d=><option key={d._id} value={d._id}>{d.districtName}</option>)}</select></label>
+        <label className="field"><span>Reporting Time</span><input type="text" value={schedule.reportingTime} onChange={e=>setSchedule({...schedule,reportingTime:e.target.value})} placeholder="e.g. 11:00 AM" /></label>
+        <label className="field"><span>Exam Time</span><input type="text" value={schedule.examTime} onChange={e=>setSchedule({...schedule,examTime:e.target.value})} placeholder="e.g. 12:00 PM to 02:00 PM (2 Hours)" /></label>
       </div><button className="primary" disabled={busy || !schedule.examDate || !schedule.districtId}>{editingScheduleId ? "Update Schedule" : "Save Schedule"}</button> {editingScheduleId && <button type="button" className="secondary" onClick={()=>{setEditingScheduleId("");setSchedule(EMPTY_SCHEDULE);}}>Cancel Edit</button>}
-      <div className="table-wrap" style={{marginTop:18}}><table><thead><tr><th>Level</th><th>Type</th><th>Date</th><th>District</th><th>Action</th></tr></thead><tbody>
-        {schedules.map(s=><tr key={s._id}><td>{s.examinationLevel}</td><td>{s.examType}</td><td>{s.examDate ? new Date(s.examDate).toLocaleDateString("en-IN") : "-"}</td><td>{s.districtId?.districtName || "-"}</td><td><button type="button" className="secondary" onClick={()=>{setEditingScheduleId(s._id);setSchedule({examinationLevel:s.examinationLevel,examType:s.examType,examDate:s.examDate ? new Date(s.examDate).toISOString().slice(0,10) : "",districtId:s.districtId?._id || ""});}}>Edit</button> <button type="button" className="secondary" onClick={()=>removeSchedule(s._id)}>Delete</button></td></tr>)}
-        {!schedules.length && <tr><td colSpan="5">No schedules created yet.</td></tr>}
+      <div className="table-wrap" style={{marginTop:18}}><table><thead><tr><th>Level</th><th>Type</th><th>Date</th><th>District</th><th>Reporting Time</th><th>Exam Time</th><th>Action</th></tr></thead><tbody>
+        {schedules.map(s=><tr key={s._id}><td>{s.examinationLevel}</td><td>{s.examType}</td><td>{s.examDate ? new Date(s.examDate).toLocaleDateString("en-IN") : "-"}</td><td>{s.districtId?.districtName || "-"}</td><td>{s.reportingTime || "-"}</td><td>{s.examTime || "-"}</td><td><button type="button" className="secondary" onClick={()=>{setEditingScheduleId(s._id);setSchedule({examinationLevel:s.examinationLevel,examType:s.examType,examDate:s.examDate ? new Date(s.examDate).toISOString().slice(0,10) : "",districtId:s.districtId?._id || "",reportingTime:s.reportingTime || "",examTime:s.examTime || ""});}}>Edit</button> <button type="button" className="secondary" onClick={()=>removeSchedule(s._id)}>Delete</button></td></tr>)}
+        {!schedules.length && <tr><td colSpan="7">No schedules created yet.</td></tr>}
       </tbody></table></div>
     </form>}
     {cardsSection && <>
-      <div className="panel"><h3>Generate Admit Cards</h3><p>Only verified students are considered. Student's own registered district and block are saved in the admit-card record; center allocation follows the Revised Allocation rules, including preferred-school priority, +50 center clearance, and same-block overflow balancing.</p>
+      <div className="panel"><h3>Generate Admit Cards</h3><p>Active students in the selected scope are considered. Student's own registered district and block are saved in the admit-card record; center allocation follows the Revised Allocation school-wise grouping and least-loaded-center rules.</p>
         <div className="form-grid">
           <label className="field"><span>Examination Level</span><select value={generation.examinationLevel} onChange={e=>setGeneration({...generation,examinationLevel:e.target.value})}><option value="L1">L1</option><option value="L2">L2</option><option value="L3">L3</option></select></label>
           <label className="field"><span>Exam Type</span><select value={generation.examType} onChange={e=>setGeneration({...generation,examType:e.target.value})}><option>MB</option><option>HS100</option></select></label>
           <label className="field"><span>District</span><select value={generation.districtId} onChange={e=>setGeneration({...generation,districtId:e.target.value,blockId:"ALL"})}><option value="ALL">All Districts</option>{districts.map(d=><option key={d._id} value={d._id}>{d.districtName}</option>)}</select></label>
           <label className="field"><span>Block</span><select value={generation.blockId} disabled={generation.districtId==="ALL"} onChange={e=>setGeneration({...generation,blockId:e.target.value})}><option value="ALL">All Blocks</option>{generationBlocks.map(b=><option key={b._id} value={b._id}>{b.blockName}</option>)}</select></label>
         </div><button className="primary" disabled={busy} onClick={generate}>{busy ? "Processing..." : "Generate Admit Cards"}</button>
+        {generationProgress && <div className="panel" style={{marginTop:14, padding:14}}>
+          <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:8}}>
+            <strong>{generationProgress.status === "completed" ? "Generation completed" : "Generating admit cards..."}</strong>
+            <span>{generationProgress.processed || 0} / {generationProgress.totalRegistrations || 0} registrations processed</span>
+          </div>
+          <div style={{height:10,background:"#e5e7eb",borderRadius:8,overflow:"hidden"}}>
+            <div style={{height:"100%",width:`${generationProgress.totalRegistrations ? Math.min(100, ((generationProgress.processed || 0) / generationProgress.totalRegistrations) * 100) : 0}%`,background:"#2563eb",transition:"width .25s"}} />
+          </div>
+          <div style={{display:"flex",gap:16,flexWrap:"wrap",marginTop:10}}>
+            <span>Total registrations: <strong>{generationProgress.totalRegistrations || 0}</strong></span>
+            <span>Created: <strong>{generationProgress.created || 0}</strong></span>
+            <span>Updated: <strong>{generationProgress.updated || 0}</strong></span>
+            <span>Skipped: <strong>{generationProgress.skipped || 0}</strong></span>
+            <span>Failed: <strong>{generationProgress.failed || 0}</strong></span>
+          </div>
+          {!!generationProgress.districts?.length && <div className="table-wrap" style={{marginTop:12}}>
+            <table><thead><tr><th>District</th><th>Total Registrations</th><th>Processed</th><th>Admit Cards Allocated</th><th>Failed</th></tr></thead>
+              <tbody>{generationProgress.districts.map(d=><tr key={d.districtId}><td>{d.districtName}</td><td>{d.total}</td><td>{d.processed}</td><td>{d.allocated}</td><td>{d.failed}</td></tr>)}</tbody>
+            </table>
+          </div>}
+          {!!generationProgress.failed && ["completed", "failed"].includes(generationProgress.status) && failureReportJobId && <button type="button" className="secondary" style={{marginTop:12}} onClick={downloadGenerationFailures}>Download Failed Entries Excel</button>}
+        </div>}
       </div>
       <div className="panel"><h3>Generated Admit Cards (latest 5,000)</h3>
         <div className="form-grid" style={{marginBottom:16}}>
