@@ -138,10 +138,23 @@ export default function AdmitCardManagement({ mode = "all" }) {
       document.body.appendChild(link);
       link.click();
       link.remove();
-      window.URL.revokeObjectURL(url);
+      // Revoke after the browser has started processing the download.
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
       setMessage("Generated admit-card Excel report downloaded.");
     } catch (e) {
-      setError(e.response?.data?.message || "Unable to export admit-card report");
+      let errorMessage = e.response?.data?.message;
+      // Axios receives error responses as Blob when responseType is "blob".
+      // Decode JSON error payloads so the actual backend message is visible.
+      if (!errorMessage && e.response?.data instanceof Blob) {
+        try {
+          const errorText = await e.response.data.text();
+          const errorPayload = JSON.parse(errorText);
+          errorMessage = errorPayload?.message || errorPayload?.error;
+        } catch {
+          errorMessage = "";
+        }
+      }
+      setError(errorMessage || "Unable to export admit-card report");
     } finally { setBusy(false); }
   };
 

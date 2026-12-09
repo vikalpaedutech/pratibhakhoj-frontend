@@ -44,7 +44,7 @@ import CenterAllocationDash from "./pages/admin/CenterAllocationDash";
 import PublicHs100AdmitCard from "./pages/PublicHs100AdmitCard";
 
 function Protected({ children, admin = false, schoolVisit = false, dashboardCode = "", dashboardCodeByParam = null, permissionCode = "", permissionByParam = null }) {
-  const { user, role, loading, schoolVisitAccess, dashboardAccess = [], permissions = [] } = useAuth();
+  const { user, role, loading, schoolVisitAccess, verificationAccess = [], dashboardAccess = [], permissions = [] } = useAuth();
   const params = useParams();
   const location = useLocation();
   const resolvedPermissionCode = permissionByParam?.[params.type || params.examType] || permissionCode;
@@ -55,7 +55,8 @@ function Protected({ children, admin = false, schoolVisit = false, dashboardCode
   if (admin && role?.code !== "ADMIN") return <Navigate to="/official" replace />;
   if (schoolVisit && !schoolVisitAccess) return <Navigate to="/official" replace />;
   if (resolvedDashboardCode && role?.code !== "ADMIN" && !dashboardAccess.includes(resolvedDashboardCode) && !permissions.includes(resolvedDashboardCode) && !(resolvedDashboardCode.endsWith("_ALL_REGISTRATIONS") && permissions.includes("OFFICIAL_REGISTRATION_MANAGEMENT"))) return <Navigate to="/official" replace />;
-  if (resolvedPermissionCode && role?.code !== "ADMIN" && !permissions.includes(resolvedPermissionCode)) return <Navigate to="/official" replace />;
+  const hasVerificationAssignment = resolvedPermissionCode === "OFFICIAL_VERIFICATION" && verificationAccess.some((item) => item?.isActive !== false && Array.isArray(item?.examType) && item.examType.some((type) => ["MB", "HS100"].includes(type)));
+  if (resolvedPermissionCode && role?.code !== "ADMIN" && !permissions.includes(resolvedPermissionCode) && !hasVerificationAssignment) return <Navigate to="/official" replace />;
   return children;
 }
 

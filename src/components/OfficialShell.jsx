@@ -43,7 +43,7 @@ export default function OfficialShell({ children }) {
     ...(accessibleReportDashboards.length
       ? [["Reports", null], ...accessibleReportDashboards.map((item) => [item.label, item.path])]
       : []),
-    ...(verificationAccess.length && hasNavPermission("OFFICIAL_VERIFICATION")
+    ...(verificationAccess.some((item) => item?.isActive !== false && Array.isArray(item?.examType) && item.examType.some((type) => ["MB", "HS100"].includes(type)))
       ? [["Verification", "/official/verification"]]
       : []),
     ...(role?.code === "ADMIN" || permissions.includes("SCHOOL_CENTER_PREFERENCE")
