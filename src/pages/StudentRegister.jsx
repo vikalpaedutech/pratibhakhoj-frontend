@@ -575,7 +575,7 @@ export default function StudentRegister({ editMode = false, officialMode = false
       : <div className="public-page"><PortalHeader examType={examType} />{checkingNotice}<PortalFooter examType={examType} /></div>;
   }
 
-  if (!registrationControl.enabled) {
+  if (!registrationControl.enabled && !allRegistrationsMode) {
     const closedNotice = (
       <main className="srn-page" role="alert">
         <div className="srn-card">
@@ -938,7 +938,7 @@ export default function StudentRegister({ editMode = false, officialMode = false
 
   // Apply the same class-wise closure to public and authenticated/official
   // registration URLs. The API independently enforces this restriction.
-  if (!registrationControl.enabled) {
+  if (!registrationControl.enabled && !allRegistrationsMode) {
     const closedNotice = (
       <main className="landing-main registration-closed-alert" role="alert">
         <span className="class-highlight">{registrationControl.message}</span>
