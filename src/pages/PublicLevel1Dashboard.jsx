@@ -15,6 +15,34 @@ const EXAMS = {
   HS100: { label: "Haryana Super 100", classLabel: "Class 10" },
 };
 
+function useDashboardAdmitCardToggle(examType, current) {
+  const { role } = useAuth();
+  const isAdmin = role?.code === "ADMIN";
+  const dashboardView = current === "district" ? "DISTRICT" : current === "block-school" ? "BLOCK_SCHOOL" : "SCHOOL";
+  const controlKey = `${examType}_${dashboardView}`;
+  const [showAdmitCards, setShowAdmitCards] = useState(false);
+  const [toggleSaving, setToggleSaving] = useState(false);
+  const [toggleError, setToggleError] = useState("");
+  useEffect(() => {
+    api.get("/exam-controller/public").then((response) => {
+      const data = unwrap(response) || {};
+      setShowAdmitCards(data.dashboardAdmitCardControls?.[controlKey]?.enabled === true);
+    }).catch(() => setShowAdmitCards(false));
+  }, [controlKey]);
+  const updateAdmitCardToggle = async () => {
+    if (!isAdmin || toggleSaving) return;
+    setToggleSaving(true); setToggleError("");
+    try {
+      const enabled = !showAdmitCards;
+      await api.put("/exam-controller/admin", { dashboardAdmitCardControls: { [controlKey]: { enabled } } });
+      setShowAdmitCards(enabled);
+    } catch (error) {
+      setToggleError(error.response?.data?.message || "Unable to update admit-card visibility.");
+    } finally { setToggleSaving(false); }
+  };
+  return { showAdmitCards, toggleSaving, toggleError, updateAdmitCardToggle, isAdmin };
+}
+
 function DashboardAccessDenied({ dashboard }) {
   const { role } = useAuth();
   const Shell = role?.code === "ADMIN" ? AdminShell : OfficialShell;
@@ -37,7 +65,30 @@ function DashboardCards() {
     ? LEVEL1_DASHBOARDS
     : LEVEL1_DASHBOARDS.filter((item) => dashboardAccess.includes(item.code));
   const [counts, setCounts] = useState({ MB: 0, HS100: 0 });
+  const [admitCardCounts, setAdmitCardCounts] = useState({ MB: 0, HS100: 0 });
   const [loading, setLoading] = useState(true);
+  const [districtAdmitControls, setDistrictAdmitControls] = useState({ MB: false, HS100: false });
+  const [savingControl, setSavingControl] = useState("");
+  const isAdmin = role?.code === "ADMIN";
+
+  useEffect(() => {
+    api.get("/exam-controller/public").then((response) => {
+      const controls = unwrap(response)?.dashboardAdmitCardControls || {};
+      setDistrictAdmitControls({ MB: controls.MB_DISTRICT?.enabled === true, HS100: controls.HS100_DISTRICT?.enabled === true });
+    }).catch(() => {});
+  }, []);
+
+  const toggleDistrictAdmitCards = async (examType) => {
+    if (!isAdmin || savingControl) return;
+    const enabled = !districtAdmitControls[examType];
+    setSavingControl(examType);
+    try {
+      await api.put("/exam-controller/admin", { dashboardAdmitCardControls: { [`${examType}_DISTRICT`]: { enabled } } });
+      setDistrictAdmitControls((old) => ({ ...old, [examType]: enabled }));
+    } catch (error) {
+      alert(error.response?.data?.message || "Unable to update admit-card visibility.");
+    } finally { setSavingControl(""); }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -53,12 +104,18 @@ function DashboardCards() {
     Promise.all(requests).then((results) => {
       if (cancelled) return;
       const nextCounts = { MB: 0, HS100: 0 };
+      const nextAdmitCardCounts = { MB: 0, HS100: 0 };
       results.forEach(([examType, data]) => {
         nextCounts[examType] = data?.totalRegistrations || 0;
+        nextAdmitCardCounts[examType] = (data?.districts || []).reduce((sum, district) => sum + Number(district.admitCardDownloads || 0), 0);
       });
       setCounts(nextCounts);
+      setAdmitCardCounts(nextAdmitCardCounts);
     }).catch(() => {
-      if (!cancelled) setCounts({ MB: 0, HS100: 0 });
+      if (!cancelled) {
+        setCounts({ MB: 0, HS100: 0 });
+        setAdmitCardCounts({ MB: 0, HS100: 0 });
+      }
     }).finally(() => {
       if (!cancelled) setLoading(false);
     });
@@ -72,6 +129,17 @@ function DashboardCards() {
         <h1>Registration Dashboards</h1>
         <p>Choose an examination to view registration data.</p>
       </div>
+
+      {isAdmin && (
+        <div className="public-dashboard-admit-controls" style={{display:"flex",gap:12,flexWrap:"wrap",margin:"0 0 22px"}}>
+          {Object.entries(EXAMS).map(([code, exam]) => (
+            <button key={code} className={districtAdmitControls[code] ? "primary" : "secondary"}
+              onClick={() => toggleDistrictAdmitCards(code)} disabled={savingControl === code}>
+              {savingControl === code ? "Saving…" : `${exam.label} · L1 Admit Card: ${districtAdmitControls[code] ? "ON" : "OFF"}`}
+            </button>
+          ))}
+        </div>
+      )}
 
       {user && role?.code !== "ADMIN" && !visibleDashboards.length ? (
         <div className="panel">
@@ -94,6 +162,7 @@ function DashboardCards() {
                 <strong>{exam.label}</strong>
                 <span>{exam.classLabel}</span>
                 <span className="public-dashboard-total">Total Registrations: {loading ? "…" : counts[code]}</span>
+                {districtAdmitControls[code] && <span className="public-dashboard-total">Total Admit Card: {loading ? "…" : admitCardCounts[code]}</span>}
                 <div className="public-dashboard-card-links">
                   {examDashboards.map((item) => (
                     <Link key={item.code} to={item.path}>
@@ -163,6 +232,8 @@ function DashboardNav({ examType, current }) {
 }
 
 function DistrictBlockDashboard({ examType, exam, authenticated = false }) {
+  const admitCardToggle = useDashboardAdmitCardToggle(examType, "district");
+  const { showAdmitCards } = admitCardToggle;
   const [districts, setDistricts] = useState([]);
   const [districtOptions, setDistrictOptions] = useState([]);
   const [districtId, setDistrictId] = useState("");
@@ -195,7 +266,7 @@ function DistrictBlockDashboard({ examType, exam, authenticated = false }) {
   const collapseAll = () => setOpenDistricts(new Set());
   const exportQuery = appliedDistrictId ? `&districtId=${encodeURIComponent(appliedDistrictId)}` : "";
 
-  return <DashboardShell examType={examType} exam={exam} current="district" exportQuery={exportQuery}>
+  return <DashboardShell examType={examType} exam={exam} current="district" exportQuery={exportQuery} admitCardToggle={admitCardToggle}>
     <div className="school-dashboard-filter-card">
       <div className="public-filter-field"><label>District</label><SearchableSelect value={districtId} onChange={e=>setDistrictId(e.target.value)}>
         <option value="">All Districts</option>{districtOptions.map(d=><option key={d._id} value={d._id}>{d.districtName}</option>)}
@@ -213,13 +284,13 @@ function DistrictBlockDashboard({ examType, exam, authenticated = false }) {
       const isOpen=openDistricts.has(String(district._id));
       return <div className="district-accordion" key={district._id}>
         <button className="district-accordion-head" onClick={()=>toggleDistrict(district._id)}>
-          <span className="district-accordion-title"><span className="district-serial">{index+1}</span><span className="district-accordion-name"><strong>{district.districtName}</strong><small>Total Registration Count: {district.count}</small></span></span>
+          <span className="district-accordion-title"><span className="district-serial">{index+1}</span><span className="district-accordion-name"><strong>{district.districtName}</strong><small>Total Registration Count: {district.count}</small>{showAdmitCards && <small>Total Admit Cards: {district.admitCardDownloads || 0}</small>}</span></span>
           <span className={`district-chevron ${isOpen?"open":""}`}>⌄</span>
         </button>
         {isOpen&&<div className="district-accordion-body"><table className="public-dashboard-table">
-          <thead><tr><th>#</th><th>Block Name</th><th>Count</th><th>Admit Card Downloads</th></tr></thead><tbody>
-            {district.blocks.map((block,i)=><tr key={block._id}><td>{i+1}</td><td>{block.blockName}</td><td>{block.count}</td><td>{block.admitCardDownloads || 0}</td></tr>)}
-            {!district.blocks.length&&<tr><td colSpan="3" className="empty-row">No blocks available.</td></tr>}
+          <thead><tr><th>#</th><th>Block Name</th><th>Count</th>{showAdmitCards && <th>Admit Card Downloads</th>}</tr></thead><tbody>
+            {district.blocks.map((block,i)=><tr key={block._id}><td>{i+1}</td><td>{block.blockName}</td><td>{block.count}</td>{showAdmitCards && <td>{block.admitCardDownloads || 0}</td>}</tr>)}
+            {!district.blocks.length&&<tr><td colSpan={showAdmitCards ? 4 : 3} className="empty-row">No blocks available.</td></tr>}
           </tbody></table></div>}
       </div>;
     })}</section>}
@@ -227,6 +298,8 @@ function DistrictBlockDashboard({ examType, exam, authenticated = false }) {
 }
 
 function BlockSchoolDashboard({ examType, exam, authenticated = false }) {
+  const admitCardToggle = useDashboardAdmitCardToggle(examType, "block-school");
+  const { showAdmitCards } = admitCardToggle;
   const [blocks,setBlocks]=useState([]);
   const [districts,setDistricts]=useState([]);
   const [availableBlocks,setAvailableBlocks]=useState([]);
@@ -273,7 +346,7 @@ function BlockSchoolDashboard({ examType, exam, authenticated = false }) {
     ...(appliedFilters.registrationCount.trim()?{registrationCount:appliedFilters.registrationCount.trim()}:{}),
   }).toString();
 
-  return <DashboardShell examType={examType} exam={exam} current="block-school" exportQuery={exportQuery?`&${exportQuery}`:""}>
+  return <DashboardShell examType={examType} exam={exam} current="block-school" exportQuery={exportQuery?`&${exportQuery}`:""} admitCardToggle={admitCardToggle}>
     <div className="school-dashboard-filter-card" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12}}>
       <div className="public-filter-field"><label>District</label><SearchableSelect value={filters.districtId} onChange={e=>setFilters(old=>({...old,districtId:e.target.value,blockId:""}))}>
         <option value="">All Districts</option>{districts.map(d=><option key={d._id} value={d._id}>{d.districtName}</option>)}
@@ -301,13 +374,13 @@ function BlockSchoolDashboard({ examType, exam, authenticated = false }) {
       const isOpen=openBlocks.has(String(block._id));
       return <div className="district-accordion" key={block._id}>
         <button className="district-accordion-head" onClick={()=>toggle(block._id)}>
-          <span className="district-accordion-title"><span className="district-serial">{index+1}</span><span className="district-accordion-name"><strong>{block.blockName}</strong><small>Total Registration Count: {block.count}</small></span></span>
+          <span className="district-accordion-title"><span className="district-serial">{index+1}</span><span className="district-accordion-name"><strong>{block.blockName}</strong><small>Total Registration Count: {block.count}</small>{showAdmitCards && <small>Total Admit Cards: {block.admitCardDownloads || 0}</small>}</span></span>
           <span className={`district-chevron ${isOpen?"open":""}`}>⌄</span>
         </button>
         {isOpen&&<div className="district-accordion-body"><table className="public-dashboard-table">
-          <thead><tr><th>#</th><th>School Name</th><th>School Type</th><th>Count</th><th>Admit Card Downloads</th></tr></thead><tbody>
-            {block.schools.map((school,i)=><tr key={school._id}><td>{i+1}</td><td>{school.schoolName}</td><td>{school.schoolType||"-"}</td><td>{school.count}</td><td>{school.admitCardDownloads || 0}</td></tr>)}
-            {!block.schools.length&&<tr><td colSpan="4" className="empty-row">No school registrations.</td></tr>}
+          <thead><tr><th>#</th><th>School Name</th><th>School Type</th><th>Count</th>{showAdmitCards && <th>Admit Card Downloads</th>}</tr></thead><tbody>
+            {block.schools.map((school,i)=><tr key={school._id}><td>{i+1}</td><td>{school.schoolName}</td><td>{school.schoolType||"-"}</td><td>{school.count}</td>{showAdmitCards && <td>{school.admitCardDownloads || 0}</td>}</tr>)}
+            {!block.schools.length&&<tr><td colSpan={showAdmitCards ? 5 : 4} className="empty-row">No school registrations.</td></tr>}
           </tbody></table></div>}
       </div>;
     })}{!blocks.length&&<div className="public-dashboard-empty">No matching blocks or schools found.</div>}</section>}
@@ -315,6 +388,8 @@ function BlockSchoolDashboard({ examType, exam, authenticated = false }) {
 }
 
 function SchoolDashboard({ examType, exam, authenticated = false }) {
+  const admitCardToggle = useDashboardAdmitCardToggle(examType, "school");
+  const { showAdmitCards } = admitCardToggle;
   const [districts, setDistricts] = useState([]);
   const [blocks, setBlocks] = useState([]);
   const [schools, setSchools] = useState([]);
@@ -370,7 +445,7 @@ function SchoolDashboard({ examType, exam, authenticated = false }) {
   };
 
   return (
-    <DashboardShell examType={examType} exam={exam} current="school">
+    <DashboardShell examType={examType} exam={exam} current="school" admitCardToggle={admitCardToggle}>
       <div className="school-dashboard-filter-card">
         <div className="public-filter-field"><label>District</label><SearchableSelect value={filters.districtId} onChange={(e) => setFilters({ districtId: e.target.value, blockId: "", schoolId: "" })}><option value="">Select District</option>{districts.map((d) => <option key={d._id} value={d._id}>{d.districtName}</option>)}</SearchableSelect></div>
         <div className="public-filter-field"><label>Block</label><SearchableSelect value={filters.blockId} disabled={!filters.districtId} onChange={(e) => setFilters((old) => ({ ...old, blockId: e.target.value, schoolId: "" }))}><option value="">Select Block</option>{blocks.map((b) => <option key={b._id} value={b._id}>{b.blockName}</option>)}</SearchableSelect></div>
@@ -387,15 +462,15 @@ function SchoolDashboard({ examType, exam, authenticated = false }) {
           </div>
           <div className="public-table-card">
             <table className="public-dashboard-table public-student-table">
-              <thead><tr><th>#</th><th>SRN</th><th>Name</th><th>Father</th><th>District</th><th>Block</th><th>School</th><th>Admit Card</th><th>Student Image</th></tr></thead>
+              <thead><tr><th>#</th><th>SRN</th><th>Name</th><th>Father</th><th>District</th><th>Block</th><th>School</th><th>Student Image</th>{showAdmitCards && <th>Admit Card</th>}</tr></thead>
               <tbody>
                 {students.map((student, index) => (
                   <tr key={student._id}>
-                    <td>{index + 1}</td><td>{student.studentSrn}</td><td>{student.name}</td><td>{student.fatherName}</td><td>{student.districtName}</td><td>{student.blockName}</td><td>{student.schoolName}</td><td>{student.admitCardDownloaded ? "Downloaded" : "Not Downloaded"}</td>
-                    <td>{student.studentImage ? <button className="image-preview-button" onClick={() => setImage(student.studentImage)}><img src={student.studentImage} alt={student.name} /></button> : <span>-</span>}</td>
+                    <td>{index + 1}</td><td>{student.studentSrn}</td><td>{student.name}</td><td>{student.fatherName}</td><td>{student.districtName}</td><td>{student.blockName}</td><td>{student.schoolName}</td>
+                    <td>{student.studentImage ? <button className="image-preview-button" onClick={() => setImage(student.studentImage)}><img src={student.studentImage} alt={student.name} /></button> : <span>-</span>}</td>{showAdmitCards && <td>{student.admitCardDownloaded ? "Downloaded" : "Not Downloaded"}</td>}
                   </tr>
                 ))}
-                {!students.length && <tr><td colSpan="9" className="empty-row">No registered students found for this school.</td></tr>}
+                {!students.length && <tr><td colSpan={showAdmitCards ? 9 : 8} className="empty-row">No registered students found for this school.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -427,9 +502,9 @@ function DashboardRootShell({ children }) {
   );
 }
 
-function DashboardShell({ examType, exam, current, children, exportQuery = "" }) {
+function DashboardShell({ examType, exam, current, children, exportQuery = "", admitCardToggle = {} }) {
   const { user, role, dashboardAccess = [] } = useAuth();
-  const isAdmin = role?.code === "ADMIN";
+  const { isAdmin = false, showAdmitCards = false, toggleSaving = false, toggleError = "", updateAdmitCardToggle = () => {} } = admitCardToggle;
   const canExport = Boolean(user && (isAdmin || dashboardAccess.includes(dashboardCodeFor(examType, current))));
 
   const downloadExport = async () => {
@@ -484,6 +559,7 @@ function DashboardShell({ examType, exam, current, children, exportQuery = "" })
           <p>{exam.classLabel} registration dashboard.</p>
         </div>
         <div className="public-dashboard-detail-actions">
+          {isAdmin && <button className={showAdmitCards ? "primary" : "secondary"} onClick={updateAdmitCardToggle} disabled={toggleSaving}>{toggleSaving ? "Saving…" : `L1 Admit Card: ${showAdmitCards ? "ON" : "OFF"}`}</button>}
           {user && current === "district" && (
             <button className="secondary" onClick={downloadDistrictWise}>Download District Wise</button>
           )}
@@ -493,6 +569,7 @@ function DashboardShell({ examType, exam, current, children, exportQuery = "" })
           <Link className="secondary" to="/dashboards-level-1">← Back</Link>
         </div>
       </div>
+      {toggleError && <div className="error">{toggleError}</div>}
       {children}
     </section>
   );

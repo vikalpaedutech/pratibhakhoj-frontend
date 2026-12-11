@@ -26,6 +26,7 @@ export default function AdminShell({ children }) {
     {
       label: "Program Dashboards",
       items: [
+        ["Dashboards · L1", "/dashboards-level-1"],
         ["MB · District-Block", "/dashboards-level-1/MB"],
         ["MB · Block-School", "/dashboards-level-1/MB/block-school"],
         ["MB · School Level", "/dashboards-level-1/MB/school"],

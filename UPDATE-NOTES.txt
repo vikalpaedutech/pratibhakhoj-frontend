@@ -24,3 +24,10 @@ Dependency fix:
 - jsPDF is declared as a frontend dependency.
 - The predev and prebuild lifecycle scripts install/synchronize jsPDF automatically before Vite starts or builds.
 - If needed, run `npm install jspdf@^3.0.4` manually from the frontend directory.
+
+2026-12-11 dashboard admit-card visibility updates:
+- Added six independent L1 Admit Card visibility controls (MB/HS100 × District-Block, Block-School, School). Controls are visible only to ADMIN users and persist in the existing exam_controller_settings document.
+- When enabled, District-Block and Block-School accordion summaries show Total Admit Cards and expanded tables show Admit Card Downloads.
+- School-level tables show Downloaded / Not Downloaded after the Student Image column.
+- Logged-in dashboard Excel exports include Admit Card Downloads only when the corresponding dashboard control is enabled.
+- Existing dashboard data, filters, access rules, exports, and other features are retained.
