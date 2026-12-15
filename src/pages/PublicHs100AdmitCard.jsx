@@ -20,7 +20,7 @@ export default function PublicHs100AdmitCard({ downloadPage = false, examType = 
     setError("");
     setDetails(null);
     try {
-      const response = await api.post("/public/admit-cards/lookup", { srn: value, examType }, { skipAuth: true });
+      const response = await api.post("/public/admit-cards/lookup", { srn: value, examType, markSeen: downloadPage }, { skipAuth: true });
       const result = unwrap(response);
       setDetails(result);
       if (!downloadPage && !result?.notLive && !result?.verificationBlocked) navigate(`${basePath}-download?srn=${encodeURIComponent(value)}`);
@@ -37,9 +37,6 @@ export default function PublicHs100AdmitCard({ downloadPage = false, examType = 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [downloadPage]);
 
-  const previewUrl = details
-    ? `${API_BASE_URL}/public/admit-cards/preview/${encodeURIComponent(details.srn)}?examType=${examType}`
-    : "";
   const downloadUrl = details
     ? `${API_BASE_URL}/public/admit-cards/download/${encodeURIComponent(details.srn)}?examType=${examType}`
     : "";
@@ -61,12 +58,6 @@ export default function PublicHs100AdmitCard({ downloadPage = false, examType = 
           <div><strong>School</strong><div>{details.school || "-"}</div></div>
           <div><strong>Examination Centre</strong><div>{details.center}</div></div>
         </div>
-        <h3>Admit Card Preview</h3>
-        <iframe
-          title="Admit card preview"
-          src={previewUrl}
-          style={{ width: "100%", height: 850, border: "1px solid #ddd", borderRadius: 8 }}
-        />
         <div style={{ display: "flex", justifyContent: "center", marginTop: 18 }}>
           <a className="primary" href={downloadUrl} style={{ textDecoration: "none", display: "inline-block" }}>
             Download Admit Card PDF
