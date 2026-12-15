@@ -42,6 +42,8 @@ import AdmitCardManagement from "./pages/admin/AdmitCardManagement";
 import AllocationReport from "./pages/admin/AllocationReport";
 import CenterAllocationDash from "./pages/admin/CenterAllocationDash";
 import PublicHs100AdmitCard from "./pages/PublicHs100AdmitCard";
+import RoomNumberAllocation from "./pages/admin/RoomNumberAllocation";
+import Hs100AttendanceSheet from "./pages/Hs100AttendanceSheet";
 
 function Protected({ children, admin = false, schoolVisit = false, dashboardCode = "", dashboardCodeByParam = null, permissionCode = "", permissionByParam = null }) {
   const { user, role, loading, schoolVisitAccess, verificationAccess = [], dashboardAccess = [], permissions = [] } = useAuth();
@@ -66,6 +68,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<Landing />} />
         <Route path="/attendance-sheet-dlc" element={<AttendanceSheetDlc />} />
+        <Route path="/hs100-l1-attendancesheet" element={<Hs100AttendanceSheet />} />
         <Route path="/hs100-l1-admitcard" element={<PublicHs100AdmitCard examType="HS100" />} />
         <Route path="/hs100-l1-admitcard-download" element={<PublicHs100AdmitCard examType="HS100" downloadPage />} />
         <Route path="/mb-l1-admitcard" element={<PublicHs100AdmitCard examType="MB" />} />
@@ -91,7 +94,7 @@ export default function App() {
         <Route path="/official/registrations/:examType" element={<Protected dashboardCodeByParam={{ MB: "MB_ALL_REGISTRATIONS", HS100: "HS100_ALL_REGISTRATIONS" }}><AllRegistrationsDashboard /></Protected>} />
         <Route path="/official/registrations/:examType/edit/:id" element={<Protected dashboardCodeByParam={{ MB: "MB_ALL_REGISTRATIONS", HS100: "HS100_ALL_REGISTRATIONS" }}><StudentRegister officialMode allRegistrationsMode editMode /></Protected>} />
         <Route path="/official/students" element={<Protected><StudentList /></Protected>} />
-        <Route path="/official/bulk" element={<Protected><BulkStudentUpload /></Protected>} />
+        <Route path="/official/bulk" element={<Protected admin><BulkStudentUpload /></Protected>} />
         <Route path="/official/school-visits" element={<Protected schoolVisit permissionCode="OFFICIAL_SCHOOL_VISIT"><SchoolVisit /></Protected>} />
         <Route path="/official/school-visits/:id" element={<Protected schoolVisit permissionCode="OFFICIAL_SCHOOL_VISIT"><SchoolVisit /></Protected>} />
         <Route path="/official/dashboards/registrations-by-users" element={<Protected dashboardCode="REGISTRATIONS_BY_USERS" permissionCode="OFFICIAL_REPORT_DASHBOARDS"><RegistrationsByUsers /></Protected>} />
@@ -106,6 +109,7 @@ export default function App() {
         <Route path="/admin/permissions" element={<Protected admin={true}><AdminPermissions /></Protected>} />
         <Route path="/admin/exam-controller" element={<Protected admin={true}><ExamController /></Protected>} />
         <Route path="/admin/examination-centers" element={<Protected admin={true}><ExaminationCenters /></Protected>} />
+        <Route path="/admin/room-number-allocation" element={<Protected admin={true}><RoomNumberAllocation /></Protected>} />
         <Route path="/admin/download-students-data" element={<Protected admin={true}><AdminDownloadStudentsData /></Protected>} />
         <Route path="/admin/update-students" element={<Protected admin={true}><AdminBulkUpdateStudents /></Protected>} />
         <Route path="/admin/admit-cards" element={<Protected admin={true}><AdmitCardManagement mode="cards" /></Protected>} />

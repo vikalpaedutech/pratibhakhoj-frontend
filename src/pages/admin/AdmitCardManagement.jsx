@@ -13,8 +13,8 @@ export default function AdmitCardManagement({ mode = "all" }) {
   const [cards, setCards] = useState([]);
   const [editingScheduleId, setEditingScheduleId] = useState("");
   const [schedule, setSchedule] = useState(EMPTY_SCHEDULE);
-  const [generation, setGeneration] = useState({ examinationLevel: "L1", examType: "MB", districtId: "ALL", blockId: "ALL" });
-  const [filters, setFilters] = useState({ districtId: "ALL", blockId: "ALL", schoolId: "ALL", examType: "ALL" });
+  const [generation, setGeneration] = useState({ examinationLevel: "L1", examType: "MB", districtId: "ALL", blockId: "ALL", allocationStatus: "ALL" });
+  const [filters, setFilters] = useState({ districtId: "ALL", blockId: "ALL", schoolId: "ALL", examType: "ALL", allocationStatus: "ALLOCATED" });
   const [selected, setSelected] = useState([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -34,6 +34,7 @@ export default function AdmitCardManagement({ mode = "all" }) {
     if (current.districtId !== "ALL") params.districtId = current.districtId;
     if (current.blockId !== "ALL") params.blockId = current.blockId;
     if (current.schoolId !== "ALL") params.schoolId = current.schoolId;
+    if (current.allocationStatus === "NOT_ALLOCATED") params.allocationStatus = "NOT_ALLOCATED";
     const c = await api.get("/admin/admit-cards", { params });
     setCards(unwrap(c) || []);
     setSelected([]);
@@ -201,7 +202,7 @@ export default function AdmitCardManagement({ mode = "all" }) {
       <div className="panel"><h3>Generate Admit Cards</h3><p>Active students in the selected scope are considered. Student's own registered district and block are saved in the admit-card record; center allocation follows the Revised Allocation school-wise grouping and least-loaded-center rules.</p>
         <div className="form-grid">
           <label className="field"><span>Examination Level</span><select value={generation.examinationLevel} onChange={e=>setGeneration({...generation,examinationLevel:e.target.value})}><option value="L1">L1</option><option value="L2">L2</option><option value="L3">L3</option></select></label>
-          <label className="field"><span>Exam Type</span><select value={generation.examType} onChange={e=>setGeneration({...generation,examType:e.target.value})}><option>MB</option><option>HS100</option></select></label>
+          <label className="field"><span>Exam Type</span><select value={generation.examType} onChange={e=>setGeneration({...generation,examType:e.target.value})}><option>MB</option><option>HS100</option></select></label>\n          <label className="field"><span>Admit Card Status</span><select value={generation.allocationStatus} onChange={e=>setGeneration({...generation,allocationStatus:e.target.value})}><option value="ALL">All Students</option><option value="NOT_ALLOCATED">Not Allocated</option></select></label>
           <label className="field"><span>District</span><select value={generation.districtId} onChange={e=>setGeneration({...generation,districtId:e.target.value,blockId:"ALL"})}><option value="ALL">All Districts</option>{districts.map(d=><option key={d._id} value={d._id}>{d.districtName}</option>)}</select></label>
           <label className="field"><span>Block</span><select value={generation.blockId} disabled={generation.districtId==="ALL"} onChange={e=>setGeneration({...generation,blockId:e.target.value})}><option value="ALL">All Blocks</option>{generationBlocks.map(b=><option key={b._id} value={b._id}>{b.blockName}</option>)}</select></label>
         </div><button className="primary" disabled={busy} onClick={generate}>{busy ? "Processing..." : "Generate Admit Cards"}</button>
@@ -234,10 +235,11 @@ export default function AdmitCardManagement({ mode = "all" }) {
           <label className="field"><span>Filter Block</span><select value={filters.blockId} disabled={filters.districtId==="ALL"} onChange={e=>setFilters({...filters,blockId:e.target.value,schoolId:"ALL"})}><option value="ALL">All Blocks</option>{filterBlocks.map(b=><option key={b._id} value={b._id}>{b.blockName}</option>)}</select></label>
           <label className="field"><span>Filter School</span><select value={filters.schoolId} disabled={filters.districtId==="ALL"} onChange={e=>setFilters({...filters,schoolId:e.target.value})}><option value="ALL">All Schools</option>{schools.map(sc=><option key={sc._id} value={sc._id}>{sc.schoolName}</option>)}</select></label>
           <label className="field"><span>Exam Type</span><select value={filters.examType} onChange={e=>setFilters({...filters,examType:e.target.value})}><option value="ALL">All Exam Types</option><option value="MB">MB</option><option value="HS100">HS100</option></select></label>
+          <label className="field"><span>Admit Card Status</span><select value={filters.allocationStatus} onChange={e=>setFilters({...filters,allocationStatus:e.target.value})}><option value="ALLOCATED">Allocated</option><option value="NOT_ALLOCATED">Not Allocated</option></select></label>
         </div>
-        <div style={{display:"flex",gap:10,alignItems:"center",marginBottom:12,flexWrap:"wrap"}}><button type="button" className="secondary" disabled={!selected.length} onClick={bulkDelete}>Delete Selected ({selected.length})</button><button type="button" className="secondary" disabled={busy || !cards.length} onClick={exportExcel}>Export Excel</button><button type="button" className="secondary" onClick={()=>loadCards(filters)}>Refresh</button></div>
+        <div style={{display:"flex",gap:10,alignItems:"center",marginBottom:12,flexWrap:"wrap"}}><strong>Students Count: {cards.length}</strong><button type="button" className="secondary" disabled={!selected.length} onClick={bulkDelete}>Delete Selected ({selected.length})</button><button type="button" className="secondary" disabled={busy || !cards.length} onClick={exportExcel}>Export Excel</button><button type="button" className="secondary" onClick={()=>loadCards(filters)}>Refresh</button></div>
         <div className="table-wrap"><table><thead><tr><th><input type="checkbox" aria-label="Select all" checked={allSelected} onChange={e=>setSelected(e.target.checked ? cards.map(c=>c._id) : [])}/></th><th>Roll Number</th><th>Student</th><th>SRN</th><th>School</th><th>Exam</th><th>District</th><th>Block</th><th>Center</th><th>Exam Date</th><th>Downloaded</th><th>Action</th></tr></thead><tbody>
-          {cards.map(c=><tr key={c._id}><td><input type="checkbox" checked={selected.includes(c._id)} onChange={e=>setSelected(prev=>e.target.checked?[...prev,c._id]:prev.filter(id=>id!==c._id))}/></td><td>{c.l1RollNumber}</td><td>{c.studentId?.name || "-"}</td><td>{c.studentId?.studentSrn || "-"}</td><td>{c.studentId?.schoolName || "-"}</td><td>{c.examType}</td><td>{c.L1ExaminationDistrict?.districtName || "-"}</td><td>{c.L1ExaminationBlock?.blockName || "-"}</td><td>{c.L1ExaminationCenter?.examinationCenter || "-"}</td><td>{c.L1ExaminationDate ? new Date(c.L1ExaminationDate).toLocaleDateString("en-IN") : "-"}</td><td>{c.L1AdmitCardDownloaded ? "Yes" : "No"}</td><td><button type="button" className="secondary" onClick={()=>removeCard(c._id)}>Delete</button></td></tr>)}
+          {cards.map(c=><tr key={c._id}><td>{filters.allocationStatus==="NOT_ALLOCATED" ? "—" : <input type="checkbox" checked={selected.includes(c._id)} onChange={e=>setSelected(prev=>e.target.checked?[...prev,c._id]:prev.filter(id=>id!==c._id))}/>}</td><td>{c.l1RollNumber || "-"}</td><td>{c.studentId?.name || "-"}</td><td>{c.studentId?.studentSrn || "-"}</td><td>{c.studentId?.schoolName || "-"}</td><td>{c.examType}</td><td>{c.L1ExaminationDistrict?.districtName || "-"}</td><td>{c.L1ExaminationBlock?.blockName || "-"}</td><td>{c.L1ExaminationCenter?.examinationCenter || (filters.allocationStatus==="NOT_ALLOCATED" ? "Not allocated" : "-")}</td><td>{c.L1ExaminationDate ? new Date(c.L1ExaminationDate).toLocaleDateString("en-IN") : "-"}</td><td>{c.L1AdmitCardDownloaded ? "Yes" : "No"}</td><td>{filters.allocationStatus==="NOT_ALLOCATED" ? "Not generated" : <button type="button" className="secondary" onClick={()=>removeCard(c._id)}>Delete</button>}</td></tr>)}
           {!cards.length && <tr><td colSpan="12">No admit cards generated yet.</td></tr>}
         </tbody></table></div>
       </div>

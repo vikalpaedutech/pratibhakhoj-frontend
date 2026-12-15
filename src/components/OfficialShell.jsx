@@ -30,7 +30,7 @@ export default function OfficialShell({ children }) {
     ...(hasNavPermission("OFFICIAL_HOME") ? [["Dashboard", "/official"]] : []),
     ...(hasNavPermission("OFFICIAL_MB_REGISTRATIONS") ? [["Mission Buniyaad Registrations", "/official/register/MB"]] : []),
     ...(hasNavPermission("OFFICIAL_HS100_REGISTRATIONS") ? [["Haryana Super 100 Registrations", "/official/register/HS100"]] : []),
-    ["Bulk Registration", "/official/bulk"],
+    ...(role?.code === "ADMIN" ? [["Bulk Registration", "/official/bulk"]] : []),
     ...(schoolVisitAccess && hasNavPermission("OFFICIAL_SCHOOL_VISIT") ? [["School Visit", "/official/school-visits"]] : []),
     ...(hasNavPermission("OFFICIAL_MB_DASHBOARD") ? [["Mission Buniyaad Dashboard", "/official/dashboard/MB"]] : []),
     ...(hasNavPermission("OFFICIAL_HS100_DASHBOARD") ? [["Haryana Super 100 Dashboard", "/official/dashboard/HS100"]] : []),

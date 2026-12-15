@@ -49,6 +49,7 @@ export default function AdminShell({ children }) {
         ["Verification Users", "/admin/verification-users"],
         ["Permissions", "/admin/permissions"],
         ["Examination Centers", "/admin/examination-centers"],
+        ["Room # Allocation", "/admin/room-number-allocation"],
         ["Admit Cards", "/admin/admit-cards"],
         ["Allocation Report", "/admin/allocation-report"],
         ["Center Allocation Dash", "/admin/center-allocation-dash"],
