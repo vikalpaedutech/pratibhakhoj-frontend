@@ -77,7 +77,7 @@ export default function OfficialDashboard() {
               <span>{EXAMS[type].name} (2027-29)</span>
               <strong>{counts[type]}</strong>
               <small>Registration Count · Class {EXAMS[type].classOfStudent}</small><strong className="official-level-card-label">{EXAMS[type].name} Dashboard</strong>
-              {admitCardLive[type] && <strong className="official-level-card-label">{type === "MB" ? "Admit Card for Mission Buniyaad" : "Admit Card for Haryana Super 100"} · <a href={type === "HS100" ? "/hs100-l1-admitcard" : "/registration-status?examType=MB"} onClick={(event) => event.stopPropagation()}>Click Here for Admit Card</a></strong>}
+              {admitCardLive[type] && <strong className="official-level-card-label">{type === "MB" ? "Admit Card for Mission Buniyaad" : "Admit Card for Haryana Super 100"} · <a href={type === "HS100" ? "/hs100-l1-admitcard" : "/mb-l1-admitcard"} onClick={(event) => event.stopPropagation()}>Click Here for Admit Card</a></strong>}
             </Link>
           ))}
         </div>

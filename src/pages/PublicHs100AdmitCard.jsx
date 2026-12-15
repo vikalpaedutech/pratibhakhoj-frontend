@@ -4,7 +4,10 @@ import { api, unwrap, API_BASE_URL } from "../api/client";
 import PortalHeader from "../components/PortalHeader";
 import PortalFooter from "../components/PortalFooter";
 
-export default function PublicHs100AdmitCard({ downloadPage = false }) {
+export default function PublicHs100AdmitCard({ downloadPage = false, examType = "HS100" }) {
+  const isMB = examType === "MB";
+  const examName = isMB ? "Mission Buniyaad" : "Haryana Super 100";
+  const basePath = isMB ? "/mb-l1-admitcard" : "/hs100-l1-admitcard";
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [srn, setSrn] = useState(searchParams.get("srn") || "");
@@ -17,10 +20,10 @@ export default function PublicHs100AdmitCard({ downloadPage = false }) {
     setError("");
     setDetails(null);
     try {
-      const response = await api.post("/public/admit-cards/lookup", { srn: value }, { skipAuth: true });
+      const response = await api.post("/public/admit-cards/lookup", { srn: value, examType }, { skipAuth: true });
       const result = unwrap(response);
       setDetails(result);
-      if (!downloadPage && !result?.notLive && !result?.verificationBlocked) navigate(`/hs100-l1-admitcard-download?srn=${encodeURIComponent(value)}`);
+      if (!downloadPage && !result?.notLive && !result?.verificationBlocked) navigate(`${basePath}-download?srn=${encodeURIComponent(value)}`);
     } catch (e) {
       setError(e.response?.data?.message || "Unable to find your admit card.");
     } finally {
@@ -35,17 +38,17 @@ export default function PublicHs100AdmitCard({ downloadPage = false }) {
   }, [downloadPage]);
 
   const previewUrl = details
-    ? `${API_BASE_URL}/public/admit-cards/preview/${encodeURIComponent(details.srn)}`
+    ? `${API_BASE_URL}/public/admit-cards/preview/${encodeURIComponent(details.srn)}?examType=${examType}`
     : "";
   const downloadUrl = details
-    ? `${API_BASE_URL}/public/admit-cards/download/${encodeURIComponent(details.srn)}`
+    ? `${API_BASE_URL}/public/admit-cards/download/${encodeURIComponent(details.srn)}?examType=${examType}`
     : "";
 
   const pageContent = downloadPage ? (
     <div className="panel" style={{ maxWidth: 1000, margin: "28px auto", padding: 24 }}>
-      <h2 style={{ textAlign: "center", color: "#26356f" }}>Your Haryana Super 100 L1 Admit Card</h2>
+      <h2 style={{ textAlign: "center", color: "#26356f" }}>Your {examName} L1 Admit Card</h2>
       {error && <div className="error">{error}</div>}
-      {details?.notLive && <div className="success-message" style={{marginTop:16,textAlign:"center",fontWeight:700}}>MB admit card will be live soon.</div>}
+      {details?.notLive && <div className="success-message" style={{marginTop:16,textAlign:"center",fontWeight:700}}>{examName} admit card will be live soon.</div>}
       {details?.verificationBlocked && <div className="error" role="alert" style={{marginTop:16,textAlign:"center",fontWeight:700}}>{details.message}</div>}
       {details && !details.notLive && !details.verificationBlocked && <>
         <div className="form-grid" style={{ margin: "20px 0" }}>
@@ -97,7 +100,7 @@ export default function PublicHs100AdmitCard({ downloadPage = false }) {
           />
         </label>
         {error && <div className="error">{error}</div>}
-        {details?.notLive && <div className="success-message" style={{marginTop:12,textAlign:"center",fontWeight:700}}>MB admit card will be live soon.</div>}
+        {details?.notLive && <div className="success-message" style={{marginTop:12,textAlign:"center",fontWeight:700}}>{examName} admit card will be live soon.</div>}
         {details?.verificationBlocked && <div className="error" role="alert" style={{marginTop:12,textAlign:"center",fontWeight:700}}>{details.message}</div>}
         <button className="primary" type="submit" disabled={busy || srn.length !== 10} style={{ width: "100%", marginTop: 12 }}>
           {busy ? "Please wait…" : "Submit"}
@@ -108,9 +111,9 @@ export default function PublicHs100AdmitCard({ downloadPage = false }) {
 
   return (
     <div className="public-page">
-      <PortalHeader examType="HS100" subtitle="Admit Card Level 1" />
+      <PortalHeader examType={examType} subtitle="Admit Card Level 1" />
       {pageContent}
-      <PortalFooter examType="HS100" />
+      <PortalFooter examType={examType} />
     </div>
   );
 }

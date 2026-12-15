@@ -153,19 +153,19 @@ export default function AllRegistrationsDashboard() {
 
 
   const bulkAdmit = async () => {
-    if (code !== "HS100" || !selected.size || bulkAdmitLoading) return;
+    if (!["MB", "HS100"].includes(code) || !selected.size || bulkAdmitLoading) return;
     setBulkAdmitLoading(true);
     setError("");
     try {
       const response = await api.post(
         "/students/bulk/admit-cards",
-        { studentIds: [...selected], examType: "HS100", allRegistrations: true },
+        { studentIds: [...selected], examType: code, allRegistrations: true },
         { responseType: "blob", timeout: 120000 }
       );
       const url = URL.createObjectURL(response.data);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = "HS100_L1_Admit_Cards.zip";
+      anchor.download = `${code}_L1_Admit_Cards.zip`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -195,7 +195,7 @@ export default function AllRegistrationsDashboard() {
               <button className="primary" onClick={bulkAck} disabled={!selected.size || !isAllowed || bulkAckLoading}>
                 {bulkAckLoading ? <><span className="button-spinner" aria-hidden="true" />Preparing slips…</> : "Download All Slip"}
               </button>
-              {code === "HS100" && (
+              {["MB", "HS100"].includes(code) && (
                 <button className="secondary" onClick={bulkAdmit} disabled={!selected.size || !isAllowed || bulkAdmitLoading}>
                   {bulkAdmitLoading ? <><span className="button-spinner" aria-hidden="true" />Preparing admit cards…</> : "Download All Admit"}
                 </button>
@@ -265,8 +265,8 @@ export default function AllRegistrationsDashboard() {
                           </td>
                           <td>
                             <a href={`${API_BASE_URL}/students/acknowledgement/${student.slipId}`} target="_blank" rel="noreferrer">Acknowledgement</a>
-                            {code === "HS100" && (
-                              <>{" | "}<a href={`${API_BASE_URL}/public/admit-cards/download/${encodeURIComponent(student.studentSrn)}`} target="_blank" rel="noreferrer">L1 Admit Card</a></>
+                            {["MB", "HS100"].includes(code) && (
+                              <>{" | "}<a href={`${API_BASE_URL}/public/admit-cards/download/${encodeURIComponent(student.studentSrn)}?examType=${code}`} target="_blank" rel="noreferrer">L1 Admit Card</a></>
                             )}
                           </td>
                           <td><input type="checkbox" checked={selected.has(String(student._id))} onChange={() => toggleOne(student._id)} /></td>

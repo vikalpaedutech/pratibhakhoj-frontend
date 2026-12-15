@@ -119,19 +119,19 @@ export default function Level1Dashboard() {
 
 
   const bulkAdmit = async () => {
-    if (examType !== "HS100" || !selected.size || bulkAdmitLoading) return;
+    if (!["MB", "HS100"].includes(examType) || !selected.size || bulkAdmitLoading) return;
     setBulkAdmitLoading(true);
     setError("");
     try {
       const response = await api.post(
         "/students/bulk/admit-cards",
-        { studentIds: [...selected], examType: "HS100" },
+        { studentIds: [...selected], examType },
         { responseType: "blob", timeout: 120000 }
       );
       const url = URL.createObjectURL(response.data);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = "HS100_L1_Admit_Cards.zip";
+      anchor.download = `${examType}_L1_Admit_Cards.zip`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -156,7 +156,7 @@ export default function Level1Dashboard() {
             </div>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <button className="primary" onClick={bulkAck} disabled={!selected.size || bulkAckLoading}>{bulkAckLoading ? <><span className="button-spinner" aria-hidden="true" />Preparing slips…</> : "Download All Slip"}</button>
-              {examType === "HS100" && (
+              {["MB", "HS100"].includes(examType) && (
                 <button className="secondary" onClick={bulkAdmit} disabled={!selected.size || bulkAdmitLoading}>{bulkAdmitLoading ? <><span className="button-spinner" aria-hidden="true" />Preparing admit cards…</> : "Download All Admit"}</button>
               )}
             </div>
@@ -197,14 +197,14 @@ export default function Level1Dashboard() {
                     <td>{(pagination.page - 1) * pagination.limit + index + 1}</td><td>{student.studentSrn}</td><td>{student.name}</td><td>{student.fatherName}</td><td>{district}</td><td>{block}</td><td>{school}</td>
                     <td><Link to={`/official/register/${examType}/edit/${student.studentSrn}`}>Edit</Link></td>
                     <td>
-                      {examType === "HS100" ? (
+                      {["MB", "HS100"].includes(examType) ? (
                         <>
                           <a href={`${API_BASE_URL}/students/acknowledgement/${student.slipId}`} target="_blank" rel="noreferrer">Acknowledgement</a>
                           {" | "}
-                          <a href={`${API_BASE_URL}/public/admit-cards/download/${encodeURIComponent(student.studentSrn)}`} target="_blank" rel="noreferrer">L1 Admit Card</a>
+                          <a href={`${API_BASE_URL}/public/admit-cards/download/${encodeURIComponent(student.studentSrn)}?examType=${examType}`} target="_blank" rel="noreferrer">L1 Admit Card</a>
                         </>
                       ) : (
-                        admitCardLive ? <span>L1 Admit Card</span> : <a href={`${API_BASE_URL}/students/acknowledgement/${student.slipId}`} target="_blank" rel="noreferrer">Acknowledgement</a>
+                        <a href={`${API_BASE_URL}/students/acknowledgement/${student.slipId}`} target="_blank" rel="noreferrer">Acknowledgement</a>
                       )}
                     </td>
                     <td><input type="checkbox" checked={selected.has(String(student._id))} onChange={() => toggleOne(student._id)} /></td>

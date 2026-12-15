@@ -66,8 +66,10 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<Landing />} />
         <Route path="/attendance-sheet-dlc" element={<AttendanceSheetDlc />} />
-        <Route path="/hs100-l1-admitcard" element={<PublicHs100AdmitCard />} />
-        <Route path="/hs100-l1-admitcard-download" element={<PublicHs100AdmitCard downloadPage />} />
+        <Route path="/hs100-l1-admitcard" element={<PublicHs100AdmitCard examType="HS100" />} />
+        <Route path="/hs100-l1-admitcard-download" element={<PublicHs100AdmitCard examType="HS100" downloadPage />} />
+        <Route path="/mb-l1-admitcard" element={<PublicHs100AdmitCard examType="MB" />} />
+        <Route path="/mb-l1-admitcard-download" element={<PublicHs100AdmitCard examType="MB" downloadPage />} />
         <Route path="/hs100-l1-admitcard-dowlnoad" element={<PublicHs100AdmitCard downloadPage />} />
         <Route path="/register/:type" element={<StudentRegister />} />
         <Route path="/register/:type/edit/:srn" element={<StudentRegister editMode />} />
