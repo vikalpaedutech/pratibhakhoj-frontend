@@ -44,6 +44,7 @@ import CenterAllocationDash from "./pages/admin/CenterAllocationDash";
 import PublicHs100AdmitCard from "./pages/PublicHs100AdmitCard";
 import RoomNumberAllocation from "./pages/admin/RoomNumberAllocation";
 import Hs100AttendanceSheet from "./pages/Hs100AttendanceSheet";
+import Hs100ExamCenterPresent from "./pages/Hs100ExamCenterPresent";
 
 function Protected({ children, admin = false, schoolVisit = false, dashboardCode = "", dashboardCodeByParam = null, permissionCode = "", permissionByParam = null }) {
   const { user, role, loading, schoolVisitAccess, verificationAccess = [], dashboardAccess = [], permissions = [] } = useAuth();
@@ -69,6 +70,7 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/attendance-sheet-dlc" element={<AttendanceSheetDlc />} />
         <Route path="/hs100-l1-attendancesheet" element={<Hs100AttendanceSheet />} />
+        <Route path="/hs100-examcenter-present" element={<Hs100ExamCenterPresent />} />
         <Route path="/hs100-l1-admitcard" element={<PublicHs100AdmitCard examType="HS100" />} />
         <Route path="/hs100-l1-admitcard-download" element={<PublicHs100AdmitCard examType="HS100" downloadPage />} />
         <Route path="/mb-l1-admitcard" element={<PublicHs100AdmitCard examType="MB" />} />

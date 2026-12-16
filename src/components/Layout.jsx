@@ -15,7 +15,7 @@ export default function Layout() {
   }, []);
   const isAdminRoute = location.pathname === "/admin" || location.pathname.startsWith("/admin/");
   const isAdminLoginRoute = ["/official/login", "/official/forgot-password", "/official/verify-otp", "/official/verify-email", "/official/create-password"].includes(location.pathname);
-  if (examSettings && examSettings.examActive === false && location.pathname !== "/" && location.pathname !== "/attendance-sheet-dlc" && !isAdminLoginRoute && !(isAdminRoute && (authLoading || role?.code === "ADMIN"))) {
+  if (examSettings && examSettings.examActive === false && location.pathname !== "/" && location.pathname !== "/attendance-sheet-dlc" && location.pathname !== "/hs100-examcenter-present" && !isAdminLoginRoute && !(isAdminRoute && (authLoading || role?.code === "ADMIN"))) {
     if (location.pathname === "/official" && role?.code === "ADMIN") return <Navigate to="/admin/exam-controller" replace />;
     return <Navigate to="/" replace />;
   }
@@ -23,7 +23,7 @@ export default function Layout() {
     return <Navigate to="/admin/exam-controller" replace />;
   }
   if (!examSettings && location.pathname !== "/") return <div className="loading">Loading portal…</div>;
-  const publicPortal = location.pathname === "/" || location.pathname === "/attendance-sheet-dlc" || location.pathname.startsWith("/register/") || location.pathname.startsWith("/registration-success/") || location.pathname === "/registration-status" || (location.pathname.startsWith("/hs100-l1-admitcard") || location.pathname.startsWith("/mb-l1-admitcard"));
+  const publicPortal = location.pathname === "/" || location.pathname === "/attendance-sheet-dlc" || location.pathname === "/hs100-examcenter-present" || location.pathname.startsWith("/register/") || location.pathname.startsWith("/registration-success/") || location.pathname === "/registration-status" || (location.pathname.startsWith("/hs100-l1-admitcard") || location.pathname.startsWith("/mb-l1-admitcard"));
   const workspaceRoute = location.pathname === "/official" || location.pathname.startsWith("/official/") || location.pathname === "/admin" || location.pathname.startsWith("/admin/");
   const dashboardRoute = location.pathname === "/dashboards-level-1" || location.pathname.startsWith("/dashboards-level-1/");
 

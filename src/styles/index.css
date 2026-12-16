@@ -1118,3 +1118,29 @@
   .student-video-info{padding:14px}
   .student-video-modal{padding:12px}
 }
+
+\n/* Public HS100 Exam Center Present page */
+.hs100-present-page{min-height:100vh;background:#f4f6fb;padding:38px 20px 60px}
+.hs100-present-shell{width:min(1320px,100%);margin:0 auto}
+.hs100-present-header{margin-bottom:24px}
+.hs100-present-header h1{margin:7px 0 8px;font-size:34px;color:#1d3269}
+.hs100-present-header p{margin:0;color:#66748b;line-height:1.6}
+.hs100-present-filters{display:grid;grid-template-columns:1fr 1.4fr auto auto;gap:16px;align-items:end;background:#fff;border:1px solid #e0e6ef;border-radius:14px;padding:20px;margin-bottom:20px;box-shadow:0 7px 22px rgba(20,31,52,.04)}
+.hs100-present-filters .field{margin:0}
+.hs100-present-check{display:flex;align-items:center;gap:8px;min-height:46px;font-size:13px;font-weight:700;color:#44526a;white-space:nowrap}
+.hs100-present-check input{width:17px;height:17px}
+.hs100-present-filter-actions{display:flex;gap:8px}
+.hs100-present-toolbar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:18px 0}
+.hs100-present-toolbar>div{display:flex;align-items:baseline;gap:5px;color:#65728a}
+.hs100-present-toolbar strong{font-size:23px;color:#1d3269}
+.hs100-present-toolbar small{margin-left:10px;color:#a05b13}
+.hs100-present-table-wrap{border-radius:13px}
+.hs100-present-table th{background:#eef1f8;white-space:nowrap}
+.hs100-present-table td{vertical-align:middle}
+.hs100-present-table td:nth-child(2) small{display:block;margin-top:4px;color:#7b879a}
+.hs100-present-table td input{width:100%;min-width:120px;height:40px;border:1px solid #d3dbe7;border-radius:7px;padding:0 10px;color:#172033}
+.hs100-present-table td input:focus{outline:2px solid rgba(82,107,167,.2);border-color:#526ba7}
+.hs100-present-save{min-height:38px;padding:0 14px}.hs100-present-save.is-incomplete{opacity:.55;cursor:not-allowed}
+.hs100-present-note{display:block;margin-top:14px;color:#7a8496;font-size:12px;line-height:1.5}
+@media(max-width:1000px){.hs100-present-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.hs100-present-filter-actions{align-items:center}}
+@media(max-width:650px){.hs100-present-page{padding:24px 12px 40px}.hs100-present-header h1{font-size:27px}.hs100-present-filters{grid-template-columns:1fr;padding:15px}.hs100-present-filter-actions>*{flex:1}.hs100-present-toolbar{align-items:flex-start;flex-direction:column}.hs100-present-table{min-width:850px}}
