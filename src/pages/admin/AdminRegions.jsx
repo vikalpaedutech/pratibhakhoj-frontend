@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import Hs100ExamCenterPresent from "../Hs100ExamCenterPresent";
 import AdminShell from "../../components/AdminShell";
 import { api, unwrap } from "../../api/client";
 
 export default function AdminRegions() {
+  const [searchParams] = useSearchParams();
+  const showExamCenterPresent = searchParams.get("view") === "exam-center-present";
   const [districts, setDistricts] = useState([]);
   const [blocks, setBlocks] = useState([]);
   const [schools, setSchools] = useState([]);
@@ -137,6 +141,14 @@ export default function AdminRegions() {
       setErr("Unable to download template.");
     }
   };
+
+  if (showExamCenterPresent) {
+    return (
+      <AdminShell>
+        <Hs100ExamCenterPresent />
+      </AdminShell>
+    );
+  }
 
   return (
     <AdminShell>

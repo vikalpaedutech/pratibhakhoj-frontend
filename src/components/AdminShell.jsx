@@ -59,6 +59,7 @@ export default function AdminShell({ children }) {
         ["School Center Preference", "/school-center-preference"],
         ["School Preference Dash", "/school-preference-dashboard"],
         ["Exam Controller", "/admin/exam-controller"],
+        ...(role?.code === "ADMIN" ? [["Exam Center Present", "/admin?view=exam-center-present"]] : []),
       ],
     },
   ];

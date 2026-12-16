@@ -68,15 +68,38 @@ function DashboardCards() {
   const [admitCardCounts, setAdmitCardCounts] = useState({ MB: 0, HS100: 0 });
   const [loading, setLoading] = useState(true);
   const [districtAdmitControls, setDistrictAdmitControls] = useState({ MB: false, HS100: false });
+  const [dashboardVisibility, setDashboardVisibility] = useState({ MB: true, HS100: true });
+  const [savingDashboard, setSavingDashboard] = useState("");
   const [savingControl, setSavingControl] = useState("");
   const isAdmin = role?.code === "ADMIN";
 
   useEffect(() => {
     api.get("/exam-controller/public").then((response) => {
-      const controls = unwrap(response)?.dashboardAdmitCardControls || {};
+      const settings = unwrap(response) || {};
+      const controls = settings.dashboardAdmitCardControls || {};
       setDistrictAdmitControls({ MB: controls.MB_DISTRICT?.enabled === true, HS100: controls.HS100_DISTRICT?.enabled === true });
+      setDashboardVisibility({
+        MB: settings.dashboardVisibility?.MB?.enabled !== false,
+        HS100: settings.dashboardVisibility?.HS100?.enabled !== false,
+      });
     }).catch(() => {});
   }, []);
+
+  const toggleExamDashboard = async (examType) => {
+    if (!isAdmin || savingDashboard) return;
+    const enabled = !dashboardVisibility[examType];
+    setSavingDashboard(examType);
+    try {
+      await api.put("/exam-controller/admin", {
+        dashboardVisibility: { [examType]: { enabled } },
+      });
+      setDashboardVisibility((old) => ({ ...old, [examType]: enabled }));
+    } catch (error) {
+      alert(error.response?.data?.message || "Unable to update dashboard visibility.");
+    } finally {
+      setSavingDashboard("");
+    }
+  };
 
   const toggleDistrictAdmitCards = async (examType) => {
     if (!isAdmin || savingControl) return;
@@ -141,6 +164,21 @@ function DashboardCards() {
         </div>
       )}
 
+      {isAdmin && (
+        <div className="public-dashboard-admit-controls" style={{display:"flex",gap:12,flexWrap:"wrap",margin:"-8px 0 22px"}}>
+          {Object.entries(EXAMS).map(([code, exam]) => (
+            <button
+              key={`dashboard-${code}`}
+              className={dashboardVisibility[code] ? "primary" : "secondary"}
+              onClick={() => toggleExamDashboard(code)}
+              disabled={savingDashboard === code}
+            >
+              {savingDashboard === code ? "Saving…" : `${exam.label} · Dashboard: ${dashboardVisibility[code] ? "ON" : "OFF"}`}
+            </button>
+          ))}
+        </div>
+      )}
+
       {user && role?.code !== "ADMIN" && !visibleDashboards.length ? (
         <div className="panel">
           <div className="eyebrow">ACCESS CONTROL</div>
@@ -150,6 +188,8 @@ function DashboardCards() {
       ) : (
         <section className="public-dashboard-cards">
           {Object.entries(EXAMS).map(([code, exam], index) => {
+            if (!dashboardVisibility[code]) return null;
+
             const examDashboards = user && role?.code !== "ADMIN"
               ? visibleDashboards.filter((item) => item.examType === code)
               : LEVEL1_DASHBOARDS.filter((item) => item.examType === code);
