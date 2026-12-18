@@ -8,6 +8,7 @@ export default function ExamController() {
   const [helplines, setHelplines] = useState([]);
   const [admitCardControls, setAdmitCardControls] = useState({ MB: { enabled: false }, HS100: { enabled: false } });
   const [registrationControls, setRegistrationControls] = useState({ MB: { enabled: true, message: "" }, HS100: { enabled: true, message: "" } });
+  const [registrationCardVisibility, setRegistrationCardVisibility] = useState({ MB: { enabled: true }, HS100: { enabled: true } });
   const [closureModal, setClosureModal] = useState({ open: false, code: "", message: "" });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -26,6 +27,10 @@ export default function ExamController() {
       setRegistrationControls({
         MB: { enabled: data.registrationControls?.MB?.enabled !== false, message: data.registrationControls?.MB?.message || "" },
         HS100: { enabled: data.registrationControls?.HS100?.enabled !== false, message: data.registrationControls?.HS100?.message || "" },
+      });
+      setRegistrationCardVisibility({
+        MB: { enabled: data.registrationCardVisibility?.MB?.enabled !== false },
+        HS100: { enabled: data.registrationCardVisibility?.HS100?.enabled !== false },
       });
       setHelplines((data.helplines || []).slice().sort((a, b) => Number(a.order) - Number(b.order)).map((h, i) => ({ label: h.label || `Helpline ${i + 1}`, number: h.number || "", order: Number(h.order) || i + 1, _id: h._id })));
     } catch (e) { setError(e.response?.data?.message || "Unable to load Exam Controller settings."); }
@@ -61,14 +66,38 @@ export default function ExamController() {
     const code = closureModal.code;
     const message = closureModal.message.trim();
     if (!code || !message) return;
-    const saved = await persistRegistrationControl(code, { enabled: false, message });
-    if (saved) setClosureModal({ open: false, code: "", message: "" });
+    setControlSaving((current) => ({ ...current, [code]: true }));
+    setError("");
+    setSuccess("");
+    try {
+      const payload = { registrationControls: { [code]: { enabled: false, message } } };
+      if (closureModal.hideCard) {
+        payload.registrationCardVisibility = { [code]: { enabled: false } };
+      }
+      await api.put("/exam-controller/admin", payload);
+      setRegistrationControls((current) => ({
+        ...current,
+        [code]: { enabled: false, message },
+      }));
+      if (closureModal.hideCard) {
+        setRegistrationCardVisibility((current) => ({
+          ...current,
+          [code]: { enabled: false },
+        }));
+      }
+      setSuccess(`${code === "MB" ? "Mission Buniyaad" : "Haryana Super 100"} registration closed${closureModal.hideCard ? " and landing-page card hidden" : ""}.`);
+      setClosureModal({ open: false, code: "", message: "", hideCard: false });
+    } catch (e) {
+      setError(e.response?.data?.message || "Unable to close registration and update the landing-page card.");
+    } finally {
+      setControlSaving((current) => ({ ...current, [code]: false }));
+    }
   };
 
   const changeRegistrationAvailability = async (code, enabled) => {
     const control = registrationControls[code];
     if (!enabled) {
-      setClosureModal({ open: true, code, message: control.message || "" });
+      setClosureModal({ open: true, code, message: control.message || "", hideCard: false });
       return;
     }
     await persistRegistrationControl(code, { enabled: true, message: control.message || "" });
@@ -77,7 +106,7 @@ export default function ExamController() {
   const save = async (event) => {
     event.preventDefault(); setSaving(true); setError(""); setSuccess("");
     try {
-      await api.put("/exam-controller/admin", { examActive, landingMessage, registrationControls, admitCardControls, helplines: helplines.map(({ label, number, order }) => ({ label, number, order })) });
+      await api.put("/exam-controller/admin", { examActive, landingMessage, registrationControls, registrationCardVisibility, admitCardControls, helplines: helplines.map(({ label, number, order }) => ({ label, number, order })) });
       setSuccess("Exam Controller settings saved successfully.");
       await load();
     } catch (e) { setError(e.response?.data?.message || "Unable to save settings."); }
@@ -97,7 +126,24 @@ export default function ExamController() {
           const control = registrationControls[code];
           return <div className="form-grid" key={code}>
             <div className="field"><span>{classLabel}</span><label className="exam-toggle-field"><input type="checkbox" checked={control.enabled} disabled={controlSaving[code]} onChange={(e) => changeRegistrationAvailability(code, e.target.checked)} /><span className="exam-toggle-track" aria-hidden="true" /><span><strong>{control.enabled ? "Registration Open" : "Registration Closed"}</strong><small>{control.enabled ? "Students can register." : "Students cannot access this registration."}</small></span></label></div>
-            {!control.enabled && <div className="field"><span>Displayed closure message</span><p>{control.message}</p><button type="button" className="secondary" onClick={() => setClosureModal({ open: true, code, message: control.message })}>Edit message</button></div>}
+            {!control.enabled && <div className="field"><span>Displayed closure message</span><p>{control.message}</p><button type="button" className="secondary" onClick={() => setClosureModal({ open: true, code, message: control.message, hideCard: false })}>Edit message</button></div>}
+            <div className="field">
+              <span>Landing-page exam card</span>
+              <label className="exam-toggle-field">
+                <input type="checkbox" checked={registrationCardVisibility[code]?.enabled !== false} disabled={controlSaving[code]} onChange={async (e) => {
+                  const enabled = e.target.checked;
+                  try {
+                    setError(""); setSuccess("");
+                    await api.put("/exam-controller/admin", { registrationCardVisibility: { [code]: { enabled } } });
+                    setRegistrationCardVisibility((current) => ({ ...current, [code]: { enabled } }));
+                    setSuccess(`${code} registration card ${enabled ? "shown" : "hidden"} on landing page.`);
+                  } catch (err) { setError(err.response?.data?.message || "Unable to update landing-page card."); }
+                }} />
+                <span className="exam-toggle-track" aria-hidden="true" />
+                <span><strong>{registrationCardVisibility[code]?.enabled !== false ? "Card visible" : "Card hidden"}</strong><small>Hides this exam's registration and admit-card cards from the public landing page.</small></span>
+              </label>
+              <button type="button" className="secondary" disabled={controlSaving[code]} onClick={() => setClosureModal({ open: true, code, message: control.message || "", hideCard: true })}>Turn Off Registration & Hide Card</button>
+            </div>
           </div>;
         })}
       </section>
@@ -134,9 +180,9 @@ export default function ExamController() {
     </form>
     {closureModal.open && <div className="modal-backdrop" role="presentation"><div className="modal" role="dialog" aria-modal="true" aria-labelledby="registration-close-title">
       <h2 id="registration-close-title">Close {closureModal.code === "MB" ? "Class 8" : "Class 10"} Registration</h2>
-      <p>Enter the message to display on the landing-page card and blocked registration page.</p>
+      <p>Enter the message to display on the blocked registration page. {closureModal.hideCard ? "This will also hide the exam registration card from the public landing page." : ""}</p>
       <label className="field"><span>Replacement message</span><textarea rows="4" maxLength={1000} value={closureModal.message} onChange={(e) => setClosureModal((current) => ({ ...current, message: e.target.value }))} placeholder="Registration Closed. Admit card will be available for download on 07-12-2026." /></label>
-      <div className="form-actions"><button type="button" className="secondary" onClick={() => setClosureModal({ open: false, code: "", message: "" })}>Cancel</button><button type="button" className="primary" disabled={!closureModal.message.trim() || controlSaving[closureModal.code]} onClick={confirmCloseRegistration}>{controlSaving[closureModal.code] ? "Saving…" : "Confirm & Close"}</button></div>
+      <div className="form-actions"><button type="button" className="secondary" onClick={() => setClosureModal({ open: false, code: "", message: "", hideCard: false })}>Cancel</button><button type="button" className="primary" disabled={!closureModal.message.trim() || controlSaving[closureModal.code]} onClick={confirmCloseRegistration}>{controlSaving[closureModal.code] ? "Saving…" : (closureModal.hideCard ? "Confirm, Close & Hide Card" : "Confirm & Close")}</button></div>
     </div></div>}
   </div></AdminShell>;
 }

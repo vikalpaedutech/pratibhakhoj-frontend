@@ -78,7 +78,7 @@ export default function PublicHs100AdmitCard({ downloadPage = false, examType = 
         style={{ width: "min(100%,460px)", padding: 32, boxShadow: "0 8px 30px rgba(0,0,0,.08)" }}
       >
         <h2 style={{ textAlign: "center", color: "#9b303b", fontSize: 28 }}>Enter your SRN</h2>
-        <p style={{ textAlign: "center" }}>Enter your SRN to access your Haryana Super 100 L1 admit card.</p>
+        <p style={{ textAlign: "center" }}>Enter your SRN to access your {isMB ? "Mission Buniyaad" : "Haryana Super 100"} L1 admit card.</p>
         <label className="field">
           <span>SRN *</span>
           <input
